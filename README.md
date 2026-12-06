@@ -69,7 +69,8 @@ Other commands: `npm run lint`, `npm run typecheck`, `npm run build`,
 ## Deploying to Cloudflare
 
 Connect this GitHub repo in Cloudflare → Workers & Pages → Create → Import a repository.
-Build command `npx opennextjs-cloudflare build`, deploy command `npx opennextjs-cloudflare deploy`.
+Leave the build command empty and set the deploy command to `npm run deploy` (it builds, then deploys).
+The Cloudflare project name must be `rhoomie-codebase-main`, matching `name` in `wrangler.jsonc`.
 Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` as **build** variables.
 
 ## Not in this version yet
