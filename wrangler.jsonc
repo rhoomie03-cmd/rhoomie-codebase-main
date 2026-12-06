@@ -1,7 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "rhoomie-web",
+  "name": "rhoomie-codebase-main",
   "main": ".open-next/worker.js",
+  // Give the site a free rhoomie-codebase-main.<account>.workers.dev address.
+  "workers_dev": true,
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
@@ -12,7 +14,7 @@
     {
       // Self-reference binding; the service name must match "name" above.
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "rhoomie-web"
+      "service": "rhoomie-codebase-main"
     }
   ],
   // Public (non-secret) settings. The Supabase anon key is safe to expose:
