@@ -10,6 +10,7 @@ import { Alert, useToast } from "@/components/Alert";
 import { getSupabase } from "@/lib/supabase/client";
 import { maskPhone } from "@/lib/phone";
 import { track } from "@/lib/analytics";
+import { safeCall } from "@/lib/safe";
 
 const RESEND_SECONDS = 30;
 
@@ -94,10 +95,12 @@ function Verify() {
     }
     setBusy(true);
     setError(null);
-    const { error } = await getSupabase().auth.verifyOtp({ phone, token, type: "sms" });
+    const { error } = await safeCall(() =>
+      getSupabase().auth.verifyOtp({ phone, token, type: "sms" }),
+    );
     setBusy(false);
     if (error) {
-      setError("That code didn't match. Try again.");
+      setError(/expired|invalid|token/i.test(error) ? "That code didn't match. Try again." : error);
       return;
     }
     track("otp_verified", { attempt });
@@ -110,13 +113,13 @@ function Verify() {
   }
 
   async function resend() {
-    const supabase = getSupabase();
-    const { error } =
+    const { error } = await safeCall(() =>
       mode === "reset"
-        ? await supabase.auth.signInWithOtp({ phone, options: { shouldCreateUser: false } })
-        : await supabase.auth.resend({ type: "sms", phone });
+        ? getSupabase().auth.signInWithOtp({ phone, options: { shouldCreateUser: false } })
+        : getSupabase().auth.resend({ type: "sms", phone }),
+    );
     if (error) {
-      toast(error.message, "error");
+      toast(error, "error");
       return;
     }
     setAttempt((a) => a + 1);

@@ -12,6 +12,7 @@ import { rememberLoginChoice } from "@/components/SessionGuard";
 import { getSupabase } from "@/lib/supabase/client";
 import { looksLikeEmail, toE164India } from "@/lib/phone";
 import { track } from "@/lib/analytics";
+import { safeCall } from "@/lib/safe";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -35,16 +36,19 @@ export default function LoginPage() {
       return;
     }
     setBusy(true);
-    const supabase = getSupabase();
-    const { error } = isEmail
-      ? await supabase.auth.signInWithPassword({ email: who.trim(), password })
-      : await supabase.auth.signInWithPassword({ phone: phone!, password });
+    const { error } = await safeCall(() =>
+      isEmail
+        ? getSupabase().auth.signInWithPassword({ email: who.trim(), password })
+        : getSupabase().auth.signInWithPassword({ phone: phone!, password }),
+    );
     if (error) {
       setBusy(false);
       setError(
-        /confirm|verif/i.test(error.message)
+        /confirm|verif/i.test(error)
           ? "Your number isn't verified yet. Sign up again to get a new code."
-          : "That number/email and password don't match. Try again or reset your password.",
+          : /invalid/i.test(error)
+            ? "That number/email and password don't match. Try again or reset your password."
+            : error,
       );
       return;
     }

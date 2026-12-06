@@ -10,6 +10,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { fetchActiveCities, fetchMyProfile } from "@/lib/rooms";
 import { useSession } from "@/lib/useSession";
 import type { City } from "@/lib/types";
+import { safeCall } from "@/lib/safe";
 
 export default function ChooseCityPage() {
   const router = useRouter();
@@ -33,13 +34,12 @@ export default function ChooseCityPage() {
   async function save() {
     if (!session || !picked) return;
     setBusy(true);
-    const { error } = await getSupabase()
-      .from("profiles")
-      .update({ city_slug: picked })
-      .eq("id", session.user.id);
+    const { error } = await safeCall(() =>
+      getSupabase().from("profiles").update({ city_slug: picked }).eq("id", session.user.id),
+    );
     setBusy(false);
     if (error) {
-      setError(error.message);
+      setError(error);
       return;
     }
     router.replace(`/rooms/${picked}`);

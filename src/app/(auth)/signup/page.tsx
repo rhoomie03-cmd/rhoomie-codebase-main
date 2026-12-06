@@ -11,6 +11,7 @@ import { Alert, useToast } from "@/components/Alert";
 import { getSupabase } from "@/lib/supabase/client";
 import { toE164India } from "@/lib/phone";
 import { track } from "@/lib/analytics";
+import { safeCall } from "@/lib/safe";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -38,18 +39,16 @@ export default function SignUpPage() {
 
     setBusy(true);
     track("signup_started", { method: "phone" });
-    const { error } = await getSupabase().auth.signUp({
-      phone: e164,
-      password,
-      options: { data: { full_name: name.trim() } },
-    });
+    const { error } = await safeCall(() =>
+      getSupabase().auth.signUp({
+        phone: e164,
+        password,
+        options: { data: { full_name: name.trim() } },
+      }),
+    );
     setBusy(false);
     if (error) {
-      setFormError(
-        /already/i.test(error.message)
-          ? "This number already has an account. Log in instead."
-          : error.message,
-      );
+      setFormError(error);
       return;
     }
     track("otp_sent", { attempt: 1 });
