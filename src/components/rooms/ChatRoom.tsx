@@ -8,6 +8,7 @@ import { useToast } from "@/components/Alert";
 import { getSupabase } from "@/lib/supabase/client";
 import { fetchMessages, formatTime, PAGE_SIZE } from "@/lib/rooms";
 import { track } from "@/lib/analytics";
+import { safeCall } from "@/lib/safe";
 import type { ChatMessage, City } from "@/lib/types";
 import { useRooms } from "./RoomsContext";
 
@@ -89,17 +90,19 @@ export function ChatRoom({ city }: { city: City }) {
     const body = draft.trim();
     if (!body || sending) return;
     setSending(true);
-    const { data, error } = await getSupabase()
-      .from("chat_messages")
-      .insert({ city_slug: city.slug, body })
-      .select("id,city_slug,user_id,sender_name,body,hidden,created_at")
-      .single();
+    const { data, error } = await safeCall<ChatMessage>(() =>
+      getSupabase()
+        .from("chat_messages")
+        .insert({ city_slug: city.slug, body })
+        .select("id,city_slug,user_id,sender_name,body,hidden,created_at")
+        .single(),
+    );
     setSending(false);
-    if (error) {
+    if (error || !data) {
       toast(
-        /suspended/i.test(error.message)
+        error && /suspended/i.test(error)
           ? "Your account has been suspended, so you can't post."
-          : /too many|rate/i.test(error.message)
+          : error && /too many|rate/i.test(error)
             ? "Slow down a little. Try again in a few seconds."
             : "Couldn't send that. Check your connection and try again.",
         "error",
@@ -312,9 +315,11 @@ function ReportDialog({
           loading={busy}
           onClick={async () => {
             setBusy(true);
-            const { error } = await getSupabase()
-              .from("reports")
-              .insert({ message_id: message.id, reported_user_id: message.user_id, reason });
+            const { error } = await safeCall(() =>
+              getSupabase()
+                .from("reports")
+                .insert({ message_id: message.id, reported_user_id: message.user_id, reason }),
+            );
             setBusy(false);
             if (error) {
               setError("Couldn't send the report. Try again.");

@@ -6,6 +6,7 @@ import { Icon } from "./Icon";
 import { getSupabase } from "@/lib/supabase/client";
 import { track } from "@/lib/analytics";
 import { useToast } from "./Alert";
+import { friendly } from "@/lib/safe";
 
 export function GoogleButton() {
   const [busy, setBusy] = useState(false);
@@ -26,7 +27,7 @@ export function GoogleButton() {
           if (error) throw error;
         } catch (e) {
           setBusy(false);
-          toast(e instanceof Error ? e.message : "Google sign-in isn't available right now.", "error");
+          toast(e instanceof Error ? friendly(e.message) : "Google sign-in isn't available right now.", "error");
         }
       }}
     >
