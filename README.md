@@ -23,20 +23,37 @@ Built from the Rhoomie Figma file (Design system + Website Functioning pages) an
   you can **post** only in the city on your profile. Phone numbers in messages are
   hidden automatically, spam is limited to 5 messages per 10 seconds, and any message can be reported.
 
-## Adding a city later
+## Admin dashboard (`/admin`)
 
-Cities are rows in the `cities` table. To open Mumbai, run in Supabase → SQL Editor:
+Only people listed in the `admins` table can use it. The database itself checks this on
+every action, so hiding the page is not what keeps others out.
 
-```sql
-update public.cities set active = true where slug = 'mumbai';
-```
+- **Overview:** members, sign-ups today / 7 / 30 days, a sign-ups-per-day chart, and members
+  and messages for each city.
+- **Reports:** every "Report this message". Remove the message (it disappears for everyone but
+  is kept privately as evidence, and can be put back), dismiss the report, or ban the sender.
+- **Users:** search by name, phone or email. Ban (stops posting, reporting and logging in;
+  optionally removes all their messages) and unban.
+- **Cities:** switch each city's chatroom on or off. Nothing is deleted when a city is off.
 
-No code change or redeploy needed. To add a brand-new city, insert a row with `active = true`.
+Logged-in admins also see an "Admin" link in the top bar of the city rooms.
 
-## Moderation (for admins)
+### One-time setup
 
-- **See reports:** Supabase → Table Editor → `reports`.
-- **Hide a message:** Table Editor → `chat_messages` → set `hidden` to `true`. It disappears for everyone on their next load.
+1. Supabase → SQL Editor → paste and run
+   `supabase/migrations/20261206120000_admin_dashboard.sql` (after the MVP file). It is safe to run again.
+2. Make yourself an admin. Log in to the site once, then run this in the SQL Editor with your own
+   number (country code, no `+` or spaces):
+
+   ```sql
+   insert into public.admins (user_id)
+   select id from auth.users where phone = '919999900001'
+   on conflict do nothing;
+   ```
+
+   If you log in with email/Google instead, use `where email = 'you@example.com'`.
+   It should say "1 row". Then open `/admin`.
+3. To remove an admin: `delete from public.admins where user_id = (select id from auth.users where phone = '91…');`
 
 ## Running it on your computer
 
@@ -76,5 +93,5 @@ The public Supabase URL and publishable key live in `.env.production` (safe to c
 ## Not in this version yet
 
 Figma landing page sections, profile steps 1–4, Discover/Matches/1:1 chat (phase 2),
-block user, delete my account, Cloudflare Turnstile bot check on sign-up
+block user, delete my account, an admin action history (who banned whom), Cloudflare Turnstile bot check on sign-up
 (needed before public launch to stop SMS abuse), GA4 + cookie consent banner.

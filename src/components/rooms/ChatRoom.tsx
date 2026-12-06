@@ -100,9 +100,11 @@ export function ChatRoom({ city }: { city: City }) {
     setSending(false);
     if (error || !data) {
       toast(
-        error && /too many|rate/i.test(error)
-          ? "Slow down a little. Try again in a few seconds."
-          : "Couldn't send that. Check your connection and try again.",
+        error && /suspended/i.test(error)
+          ? "Your account has been suspended, so you can't post."
+          : error && /too many|rate/i.test(error)
+            ? "Slow down a little. Try again in a few seconds."
+            : "Couldn't send that. Check your connection and try again.",
         "error",
       );
       return;
