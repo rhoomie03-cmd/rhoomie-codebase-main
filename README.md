@@ -71,7 +71,7 @@ Other commands: `npm run lint`, `npm run typecheck`, `npm run build`,
 Connect this GitHub repo in Cloudflare → Workers & Pages → Create → Import a repository.
 Leave the build command empty and set the deploy command to `npm run deploy` (it builds, then deploys).
 The Cloudflare project name must be `rhoomie-codebase-main`, matching `name` in `wrangler.jsonc`.
-Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` as **build** variables.
+The public Supabase URL and publishable key live in `.env.production` (safe to commit). Never commit secret keys.
 
 ## Not in this version yet
 
