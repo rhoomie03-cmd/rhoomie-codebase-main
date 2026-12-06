@@ -1,6 +1,6 @@
 # Rhoomie website
 
-The Rhoomie web app: sign up, log in and live **city chatrooms** (starting with Bangalore and Hyderabad).
+The Rhoomie web app: sign up, log in and live **city chatrooms** (Bangalore, Hyderabad, Pune and Delhi NCR; Mumbai and Chennai are ready to switch on).
 Built from the Rhoomie Figma file (Design system + Website Functioning pages) and the
 "Rhoomie MVP Tech Architecture" plan.
 

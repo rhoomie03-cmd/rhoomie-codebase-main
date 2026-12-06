@@ -20,7 +20,7 @@ export default function Home() {
       </header>
       <main className="flex flex-1 flex-col items-center justify-center gap-6 px-5 py-16 text-center">
         <span className="inline-flex items-center gap-2 rounded-full bg-marigold-soft px-3 py-1 text-overline font-semibold uppercase tracking-wider text-warning">
-          <Icon name="pin" size={14} /> Now open in Bangalore and Hyderabad
+          <Icon name="pin" size={14} /> Now open in Bangalore, Hyderabad, Pune and Delhi NCR
         </span>
         <h1 className="max-w-3xl text-display-m font-extrabold tracking-[-0.02em] text-ink md:text-display-l lg:text-display-xl">
           Find your <span className="text-teal">people</span>

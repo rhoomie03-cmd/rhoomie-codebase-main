@@ -18,10 +18,10 @@ create table public.cities (
 insert into public.cities (slug, name, active, sort_order) values
   ('bangalore', 'Bangalore', true,  1),
   ('hyderabad', 'Hyderabad', true,  2),
-  ('mumbai',    'Mumbai',    false, 3),
-  ('chennai',   'Chennai',   false, 4),
-  ('delhi-ncr', 'Delhi NCR', false, 5),
-  ('pune',      'Pune',      false, 6);
+  ('pune',      'Pune',      true,  3),
+  ('delhi-ncr', 'Delhi NCR', true,  4),
+  ('mumbai',    'Mumbai',    false, 5),
+  ('chennai',   'Chennai',   false, 6);
 
 alter table public.cities enable row level security;
 create policy "Anyone can see the list of cities"

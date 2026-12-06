@@ -73,7 +73,7 @@ export default function ChooseCityPage() {
           );
         })}
       </div>
-      <p className="text-body-s text-muted">More cities (Mumbai, Chennai, Delhi NCR, Pune) are coming soon.</p>
+      <p className="text-body-s text-muted">Mumbai and Chennai are coming soon.</p>
       <Button full onClick={save} disabled={!picked} loading={busy}>
         Join the room
       </Button>

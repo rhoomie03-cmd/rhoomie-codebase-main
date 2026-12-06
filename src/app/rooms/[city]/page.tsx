@@ -12,7 +12,7 @@ export default function CityRoomPage() {
   if (!room) {
     return (
       <div className="m-auto max-w-md p-6">
-        <Alert tone="info">This city&apos;s room isn&apos;t open yet. We&apos;re starting with {cities.map((c) => c.name).join(" and ")}.</Alert>
+        <Alert tone="info">This city&apos;s room isn&apos;t open yet. We&apos;re starting with {new Intl.ListFormat("en", { type: "conjunction" }).format(cities.map((c) => c.name))}.</Alert>
       </div>
     );
   }
