@@ -26,7 +26,13 @@ export async function safeCall<T = unknown>(
   }
 }
 
+// Keeps the original wording in brackets so problems can be diagnosed from a screenshot.
 export function friendly(raw: string): string {
+  const nice = niceMessage(raw);
+  return nice === raw ? raw : `${nice} (Details: ${raw})`;
+}
+
+function niceMessage(raw: string): string {
   const m = raw.toLowerCase();
   if (m.includes("not configured"))
     return "The site isn't connected to its database yet (missing Supabase settings). Please tell the Rhoomie team.";
