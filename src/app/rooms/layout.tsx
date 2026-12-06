@@ -1,0 +1,75 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { AppHeader } from "@/components/rooms/AppHeader";
+import { RoomList } from "@/components/rooms/RoomList";
+import { RoomsCtx, type RoomsState } from "@/components/rooms/RoomsContext";
+import { Spinner } from "@/components/Button";
+import { Alert } from "@/components/Alert";
+import { fetchActiveCities, fetchMyProfile } from "@/lib/rooms";
+import { useSession } from "@/lib/useSession";
+
+// Logged-in area. Desktop: list of city rooms on the left, chat on the right
+// (Figma "D · Chat"). Mobile/tablet: list and chat are separate screens
+// (Figma "M · Messages" and "M · Chat").
+export default function RoomsLayout({ children }: { children: ReactNode }) {
+  const session = useSession();
+  const router = useRouter();
+  const pathname = usePathname();
+  const [state, setState] = useState<RoomsState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (session === null) {
+      router.replace("/login");
+      return;
+    }
+    if (!session) return;
+    Promise.all([fetchActiveCities(), fetchMyProfile(session.user.id)])
+      .then(([cities, profile]) => {
+        if (!profile?.city_slug) {
+          router.replace("/choose-city");
+          return;
+        }
+        setState({ session, profile, cities });
+      })
+      .catch((e) => setError(e.message));
+  }, [session, router]);
+
+  if (error) {
+    return (
+      <div className="m-auto max-w-md p-6">
+        <Alert tone="error">{error}</Alert>
+      </div>
+    );
+  }
+  if (!state) {
+    return (
+      <div className="m-auto p-10 text-teal">
+        <Spinner className="size-6" />
+      </div>
+    );
+  }
+
+  const current = pathname.split("/")[2];
+  const onList = !current;
+
+  return (
+    <RoomsCtx.Provider value={state}>
+      <div className="flex h-dvh flex-col">
+        <AppHeader name={state.profile.full_name ?? "You"} />
+        <div className="flex min-h-0 flex-1">
+          <aside
+            className={`${onList ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-y-auto border-line bg-bg lg:flex lg:w-[380px] lg:border-r`}
+          >
+            <RoomList cities={state.cities} current={current} homeCity={state.profile.city_slug} />
+          </aside>
+          <section className={`${onList ? "hidden lg:flex" : "flex"} min-w-0 flex-1 flex-col`}>
+            {children}
+          </section>
+        </div>
+      </div>
+    </RoomsCtx.Provider>
+  );
+}

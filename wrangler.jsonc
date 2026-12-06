@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rhoomie-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Self-reference binding; the service name must match "name" above.
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "rhoomie-web"
+    }
+  ],
+  // Public (non-secret) settings. The Supabase anon key is safe to expose:
+  // the database's Row Level Security rules decide what it can read/write.
+  // Fill these in Cloudflare (Settings → Variables) rather than here.
+  "vars": {}
+}
