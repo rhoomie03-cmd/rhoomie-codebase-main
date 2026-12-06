@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Logo } from "./Logo";
+import { ConfigWarning } from "./ConfigWarning";
 
 // Layout for Sign up / Log in / Verify (Figma "D · Sign up" etc.).
 // Desktop: 640px visual panel on the left, form on the right.
@@ -32,6 +33,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             <div className="hidden lg:block">
               <Logo />
             </div>
+            <ConfigWarning />
             {children}
           </div>
         </main>

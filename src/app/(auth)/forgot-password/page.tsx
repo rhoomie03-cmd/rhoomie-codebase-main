@@ -10,6 +10,7 @@ import { TextField } from "@/components/TextField";
 import { useToast } from "@/components/Alert";
 import { getSupabase } from "@/lib/supabase/client";
 import { toE164India } from "@/lib/phone";
+import { safeCall } from "@/lib/safe";
 
 // Phone accounts reset their password with a fresh SMS code:
 // code → logged in → choose a new password (/reset-password).
@@ -28,13 +29,12 @@ export default function ForgotPasswordPage() {
       return;
     }
     setBusy(true);
-    const { error } = await getSupabase().auth.signInWithOtp({
-      phone: e164,
-      options: { shouldCreateUser: false },
-    });
+    const { error } = await safeCall(() =>
+      getSupabase().auth.signInWithOtp({ phone: e164, options: { shouldCreateUser: false } }),
+    );
     setBusy(false);
     if (error) {
-      setError("We couldn't find an account with that number.");
+      setError(/not found|signups not allowed|user/i.test(error) ? "We couldn't find an account with that number." : error);
       return;
     }
     toast("Code sent. Check your messages.", "success");

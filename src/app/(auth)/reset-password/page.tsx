@@ -7,6 +7,7 @@ import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { useToast } from "@/components/Alert";
 import { getSupabase } from "@/lib/supabase/client";
+import { safeCall } from "@/lib/safe";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -22,10 +23,10 @@ export default function ResetPasswordPage() {
       return;
     }
     setBusy(true);
-    const { error } = await getSupabase().auth.updateUser({ password });
+    const { error } = await safeCall(() => getSupabase().auth.updateUser({ password }));
     setBusy(false);
     if (error) {
-      setError(error.message);
+      setError(error);
       return;
     }
     toast("Password reset. You're logged in.", "success");
