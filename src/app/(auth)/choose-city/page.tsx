@@ -7,7 +7,7 @@ import { Button } from "@/components/Button";
 import { Alert } from "@/components/Alert";
 import { Icon } from "@/components/Icon";
 import { getSupabase } from "@/lib/supabase/client";
-import { fetchActiveCities, fetchMyProfile } from "@/lib/rooms";
+import { fetchActiveCities, fetchComingSoonCities, fetchMyProfile } from "@/lib/rooms";
 import { useSession } from "@/lib/useSession";
 import type { City } from "@/lib/types";
 
@@ -15,6 +15,7 @@ export default function ChooseCityPage() {
   const router = useRouter();
   const session = useSession();
   const [cities, setCities] = useState<City[]>([]);
+  const [soon, setSoon] = useState<string[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -22,9 +23,10 @@ export default function ChooseCityPage() {
   useEffect(() => {
     if (session === null) router.replace("/login");
     if (!session) return;
-    Promise.all([fetchActiveCities(), fetchMyProfile(session.user.id)])
-      .then(([c, p]) => {
+    Promise.all([fetchActiveCities(), fetchMyProfile(session.user.id), fetchComingSoonCities()])
+      .then(([c, p, s]) => {
         setCities(c);
+        setSoon(s);
         if (p?.city_slug) setPicked(p.city_slug);
       })
       .catch((e) => setError(e.message));
@@ -73,7 +75,12 @@ export default function ChooseCityPage() {
           );
         })}
       </div>
-      <p className="text-body-s text-muted">Mumbai and Chennai are coming soon.</p>
+      {soon.length ? (
+        <p className="text-body-s text-muted">
+          {soon.length === 1 ? soon[0] : `${soon.slice(0, -1).join(", ")} and ${soon[soon.length - 1]}`}{" "}
+          {soon.length === 1 ? "is" : "are"} coming soon.
+        </p>
+      ) : null}
       <Button full onClick={save} disabled={!picked} loading={busy}>
         Join the room
       </Button>

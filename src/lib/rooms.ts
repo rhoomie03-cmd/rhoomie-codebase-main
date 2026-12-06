@@ -15,6 +15,17 @@ export async function fetchActiveCities(): Promise<City[]> {
   return data ?? [];
 }
 
+/** Names of cities that exist but are switched off ("coming soon"). */
+export async function fetchComingSoonCities(): Promise<string[]> {
+  const { data, error } = await getSupabase()
+    .from("cities")
+    .select("name")
+    .eq("active", false)
+    .order("sort_order");
+  if (error) throw error;
+  return (data ?? []).map((c) => c.name);
+}
+
 export async function fetchMyProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await getSupabase()
     .from("profiles")
