@@ -189,3 +189,16 @@ alter table public.reports enable row level security;
 create policy "Members can file reports as themselves"
   on public.reports for insert to authenticated
   with check (reporter_id = (select auth.uid()));
+
+-- ─────────────────────────────────────────────────────────────
+-- Explicit permissions (newer Supabase projects don't grant these
+-- automatically). Column lists keep members from setting fields
+-- like `hidden` or `status` themselves.
+-- ─────────────────────────────────────────────────────────────
+grant usage on schema public to anon, authenticated;
+grant select on public.cities to anon, authenticated;
+grant select on public.profiles to authenticated;
+grant update (full_name, city_slug) on public.profiles to authenticated;
+grant select on public.chat_messages to authenticated;
+grant insert (city_slug, body) on public.chat_messages to authenticated;
+grant insert (message_id, reported_user_id, reason) on public.reports to authenticated;
