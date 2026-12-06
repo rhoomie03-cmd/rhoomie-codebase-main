@@ -1,0 +1,116 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { AuthHeading, AuthShell, OrDivider } from "@/components/AuthShell";
+import { Button } from "@/components/Button";
+import { GoogleButton } from "@/components/GoogleButton";
+import { Checkbox, TextField } from "@/components/TextField";
+import { Alert, useToast } from "@/components/Alert";
+import { getSupabase } from "@/lib/supabase/client";
+import { toE164India } from "@/lib/phone";
+import { track } from "@/lib/analytics";
+
+export default function SignUpPage() {
+  const router = useRouter();
+  const toast = useToast();
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [agreed, setAgreed] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    const next: Record<string, string> = {};
+    const e164 = toE164India(phone);
+    if (name.trim().length < 2) next.name = "Enter your full name.";
+    if (!e164) next.phone = "Enter a 10-digit Indian mobile number.";
+    if (password.length < 8 || !/\d/.test(password))
+      next.password = "Use 8+ characters with a number.";
+    if (!agreed) next.terms = "Please accept the Terms to continue.";
+    setErrors(next);
+    setFormError(null);
+    if (Object.keys(next).length || !e164) return;
+
+    setBusy(true);
+    track("signup_started", { method: "phone" });
+    const { error } = await getSupabase().auth.signUp({
+      phone: e164,
+      password,
+      options: { data: { full_name: name.trim() } },
+    });
+    setBusy(false);
+    if (error) {
+      setFormError(
+        /already/i.test(error.message)
+          ? "This number already has an account. Log in instead."
+          : error.message,
+      );
+      return;
+    }
+    track("otp_sent", { attempt: 1 });
+    toast("Code sent. Check your messages.", "success");
+    router.push(`/verify?phone=${encodeURIComponent(e164)}&mode=signup`);
+  }
+
+  return (
+    <AuthShell>
+      <AuthHeading title="Create your account" subtitle="Free forever. Takes about two minutes." />
+      <GoogleButton />
+      <OrDivider />
+      <form className="flex flex-col gap-5" onSubmit={onSubmit} noValidate>
+        {formError ? <Alert tone="error">{formError}</Alert> : null}
+        <TextField
+          label="Full name"
+          icon="user"
+          placeholder="Priya Sharma"
+          autoComplete="name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          error={errors.name}
+        />
+        <TextField
+          label="Mobile number"
+          icon="phone"
+          type="tel"
+          inputMode="tel"
+          placeholder="+91 98450 34210"
+          autoComplete="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          error={errors.phone}
+        />
+        <TextField
+          label="Password"
+          icon="lock"
+          type="password"
+          placeholder="At least 8 characters"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          hint="Use 8+ characters with a number."
+          error={errors.password}
+        />
+        <div className="flex flex-col gap-1.5">
+          <Checkbox checked={agreed} onChange={setAgreed}>
+            I agree to the Terms and Privacy Policy, and I&apos;m 18 or older.
+          </Checkbox>
+          {errors.terms ? <p className="text-body-s text-error">{errors.terms}</p> : null}
+        </div>
+        <Button type="submit" full loading={busy}>
+          Create account
+        </Button>
+      </form>
+      <p className="flex items-center justify-center gap-1 text-body-s text-muted">
+        Already have an account?
+        <Link href="/login" className="text-label-s font-semibold text-teal">
+          Log in
+        </Link>
+      </p>
+    </AuthShell>
+  );
+}

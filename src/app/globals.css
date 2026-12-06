@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+/*
+ * Rhoomie design tokens, copied from the Figma "Design system" page.
+ * Change a value here and every screen that uses it updates.
+ * Usage in components: bg-teal, text-ink, border-line-strong, rounded-field, shadow-e2 ...
+ */
+@theme {
+  /* Brand */
+  --color-teal: #0b6e69;
+  --color-teal-deep: #073b3a;
+  --color-teal-hover: #095a56;
+  --color-mist: #e4f2ef;
+  --color-marigold: #ffb627;
+  --color-marigold-hover: #f0a30f;
+  --color-marigold-soft: #fff4db;
+
+  /* Neutral */
+  --color-bg: #ffffff;
+  --color-surface: #f3f7f6;
+  --color-ink: #152422;
+  --color-muted: #55625f;
+  --color-line: #dfe7e5;
+  --color-line-strong: #b9c8c4;
+  --color-on-dark: #ffffff;
+  --color-on-dark-muted: #cfe3df;
+
+  /* Status */
+  --color-success: #1b7f45;
+  --color-success-bg: #e8f5ec;
+  --color-warning: #a1520a;
+  --color-warning-bg: #fdf0e3;
+  --color-error: #c8312b;
+  --color-error-bg: #fbeaea;
+
+  /* Text on marigold CTA */
+  --color-on-cta: #152422;
+
+  /* Typography: Plus Jakarta Sans (loaded in layout.tsx) */
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale (size / line-height) from Figma */
+  --text-display-xl: 72px;
+  --text-display-xl--line-height: 78px;
+  --text-display-l: 56px;
+  --text-display-l--line-height: 62px;
+  --text-display-m: 40px;
+  --text-display-m--line-height: 48px;
+  --text-h2: 32px;
+  --text-h2--line-height: 40px;
+  --text-h3: 22px;
+  --text-h3--line-height: 30px;
+  --text-h4: 18px;
+  --text-h4--line-height: 26px;
+  --text-body-l: 18px;
+  --text-body-l--line-height: 30px;
+  --text-body-m: 16px;
+  --text-body-m--line-height: 26px;
+  --text-body-s: 14px;
+  --text-body-s--line-height: 22px;
+  --text-label-m: 15px;
+  --text-label-m--line-height: 20px;
+  --text-label-s: 13px;
+  --text-label-s--line-height: 18px;
+  --text-overline: 12px;
+  --text-overline--line-height: 16px;
+  --text-button: 16px;
+  --text-button--line-height: 20px;
+
+  /* Radius */
+  --radius-field: 12px;
+  --radius-otp: 14px;
+  --radius-card: 24px;
+
+  /* Elevation */
+  --shadow-e1: 0 1px 2px rgb(8 59 59 / 0.06), 0 4px 12px rgb(8 59 59 / 0.06);
+  --shadow-e2: 0 12px 32px rgb(8 59 59 / 0.12);
+  --shadow-e3: 0 24px 64px rgb(8 59 59 / 0.2);
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+  }
+}
+
+/* Figma gradients */
+@utility bg-gradient-teal-hero {
+  background-image: linear-gradient(135deg, #073b3a 0%, #0e8a82 100%);
+}
+@utility bg-gradient-mist {
+  background-image: linear-gradient(180deg, #ffffff 0%, #e4f2ef 100%);
+}
+@utility bg-gradient-sunrise {
+  background-image: linear-gradient(135deg, #fff4db 0%, #e4f2ef 100%);
+}
