@@ -83,7 +83,7 @@ export default function HomePage() {
             onOpen={() => track("home_path_chosen", { path: "rooms" })}
           />
           <PathCard
-            icon="heart"
+            icon="handshake"
             tone="marigold"
             title="Find a roommate"
             body="Build your profile in 4 quick steps and see people in your city ranked by how well you'd live together."
