@@ -139,7 +139,7 @@ export default function RoommateProfilePage() {
               <p className="text-body-l text-muted">{[r.occupation, r.neighbourhood, moving].filter(Boolean).join(" · ")}</p>
               {r.said_hi_to_me && !r.match_id ? (
                 <p className="inline-flex items-center gap-1.5 self-start rounded-full bg-mist px-3 py-1 text-label-s font-bold text-teal">
-                  <Icon name="heart" size={14} /> {first} said hi to you
+                  <Icon name="handshake" size={14} /> {first} said hi to you
                 </p>
               ) : null}
             </div>

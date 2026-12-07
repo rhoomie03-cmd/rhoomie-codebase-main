@@ -369,7 +369,7 @@ function Card({
         </span>
         {r.said_hi_to_me && !r.i_said_hi ? (
           <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-teal px-2.5 py-1 text-overline font-bold text-on-dark">
-            <Icon name="heart" size={12} /> Said hi to you
+            <Icon name="handshake" size={12} /> Said hi to you
           </span>
         ) : null}
       </div>
