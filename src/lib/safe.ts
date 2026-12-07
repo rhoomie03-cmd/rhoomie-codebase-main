@@ -34,7 +34,8 @@ export function friendly(raw: string): string {
   if (m.includes("failed to fetch") || m.includes("network") || m.includes("load failed"))
     return "Couldn't reach Rhoomie. Check your internet and try again.";
   if (m.includes("sms") || m.includes("otp") || m.includes("twilio") || m.includes("provider"))
-    return "We couldn't send the SMS code right now. Real SMS isn't switched on yet; only test numbers work.";
+    // Keep Supabase's own reason visible so problems with test numbers can be traced.
+    return `We couldn't send the SMS code right now. Real SMS isn't switched on yet; only test numbers work. (Details: ${raw})`;
   if (m.includes("rate limit") || m.includes("too many") || m.includes("security purposes"))
     return "Too many tries. Please wait a minute and try again.";
   if (m.includes("already registered") || m.includes("already exists"))
