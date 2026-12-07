@@ -276,7 +276,7 @@ const LIFESTYLE_Q: { key: keyof Lifestyle; label: string; options: { value: stri
   { key: "guests", label: "Guests over", options: [{ value: "rarely", label: "Rarely" }, { value: "weekends", label: "Weekends" }, { value: "often", label: "Often" }] },
   { key: "smoking", label: "Smoking", options: [{ value: "no", label: "No" }, { value: "outside", label: "Outside only" }, { value: "yes", label: "Yes" }] },
   { key: "drinking", label: "Drinking", options: [{ value: "no", label: "No" }, { value: "occasionally", label: "Occasionally" }, { value: "socially", label: "Socially" }] },
-  { key: "pets", label: "Pets", options: [{ value: "love", label: "Love them" }, { value: "allergic", label: "Allergic" }, { value: "have", label: "Have one" }] },
+  { key: "pets", label: "Pets", options: [{ value: "love", label: "Love them" }, { value: "allergic", label: "Allergic" }, { value: "have", label: "Have one" }, { value: "none", label: "Don't have pets" }] },
 ];
 
 function LifestyleStep() {
@@ -641,7 +641,7 @@ function PhotosStep() {
           {photos.map((p, i) => (
             <div key={p} className="relative aspect-[4/5] overflow-hidden rounded-field bg-surface">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photoUrl(p) ?? ""} alt={`Photo ${i + 1}`} className="size-full object-cover" />
+              <img src={photoUrl(p) ?? ""} alt={`Photo ${i + 1}`} className="absolute inset-0 size-full object-cover" />
               <button
                 type="button"
                 onClick={() => setPhotos(photos.filter((x) => x !== p))}

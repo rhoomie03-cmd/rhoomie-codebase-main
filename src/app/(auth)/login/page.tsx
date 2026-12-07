@@ -14,12 +14,30 @@ import { looksLikeEmail, toE164India } from "@/lib/phone";
 import { track } from "@/lib/analytics";
 import { safeCall } from "@/lib/safe";
 
+type LoginError = string | { kind: "none"; isEmail: boolean } | { kind: "unverified" };
+
+function renderLoginError(e: LoginError) {
+  if (typeof e === "string") return e;
+  const signUp = (
+    <Link href="/signup" className="font-semibold underline">
+      Sign up
+    </Link>
+  );
+  if (e.kind === "none")
+    return (
+      <>
+        No account found for this {e.isEmail ? "email" : "number"}. {signUp} first.
+      </>
+    );
+  return <>Your sign-up isn&apos;t finished: this number was never verified. {signUp} again to get a new code.</>;
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [who, setWho] = useState("");
   const [password, setPassword] = useState("");
   const [keep, setKeep] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LoginError | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(e: FormEvent) {
@@ -42,14 +60,27 @@ export default function LoginPage() {
         : getSupabase().auth.signInWithPassword({ phone: phone!, password }),
     );
     if (error) {
+      let msg: LoginError = error;
+      if (/confirm|verif/i.test(error)) {
+        msg = { kind: "unverified" };
+      } else if (/invalid/i.test(error)) {
+        // Supabase gives the same error for "no account" and "wrong password",
+        // so ask the database which one it is (see login_account_status SQL).
+        const status = await safeCall<string>(() =>
+          getSupabase().rpc(
+            "login_account_status",
+            isEmail ? { p_email: who.trim() } : { p_phone: phone! },
+          ),
+        );
+        msg =
+          status.data === "none"
+            ? { kind: "none", isEmail }
+            : status.data === "unverified"
+              ? { kind: "unverified" }
+              : "That number/email and password don't match. Try again or reset your password.";
+      }
       setBusy(false);
-      setError(
-        /confirm|verif/i.test(error)
-          ? "Your number isn't verified yet. Sign up again to get a new code."
-          : /invalid/i.test(error)
-            ? "That number/email and password don't match. Try again or reset your password."
-            : error,
-      );
+      setError(msg);
       return;
     }
     rememberLoginChoice(keep);
@@ -63,7 +94,7 @@ export default function LoginPage() {
       <GoogleButton />
       <OrDivider />
       <form className="flex flex-col gap-5" onSubmit={onSubmit} noValidate>
-        {error ? <Alert tone="error">{error}</Alert> : null}
+        {error ? <Alert tone="error">{renderLoginError(error)}</Alert> : null}
         <TextField
           label="Mobile number or email"
           icon={looksLikeEmail(who) ? "mail" : "phone"}

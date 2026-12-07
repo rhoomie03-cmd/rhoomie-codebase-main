@@ -77,7 +77,7 @@ begin
   alter table public.lifestyle_answers add constraint lifestyle_answers_cleanliness_check check (cleanliness in ('very-tidy', 'tidy', 'relaxed'));  -- spotless · tidy enough · relaxed
   alter table public.lifestyle_answers add constraint lifestyle_answers_smoking_check     check (smoking in ('no', 'outside', 'yes'));
   alter table public.lifestyle_answers add constraint lifestyle_answers_drinking_check    check (drinking in ('no', 'occasionally', 'socially'));
-  alter table public.lifestyle_answers add constraint lifestyle_answers_pets_check        check (pets in ('love', 'allergic', 'have'));
+  alter table public.lifestyle_answers add constraint lifestyle_answers_pets_check        check (pets in ('love', 'allergic', 'have', 'none'));
 end $$;
 
 alter table public.lifestyle_answers enable row level security;
@@ -158,7 +158,12 @@ as $$
   select case
     when x is null or y is null then 0
     when x = y then 1
-    when question = 'pets' then case when 'allergic' in (x, y) then 0 else 1 end
+    -- Pets: allergic clashes with anyone who loves or has pets; "no pets" fits allergic, half-fits "have one".
+    when question = 'pets' then case
+      when 'allergic' in (x, y) and 'none' in (x, y) then 1
+      when 'allergic' in (x, y) then 0
+      when 'none' in (x, y) and 'have' in (x, y) then 0.5
+      else 1 end
     else case abs(
       array_position(case question
         when 'sleep'       then array['early', 'late', 'night']

@@ -350,11 +350,11 @@ function Card({
   const first = r.full_name?.split(" ")[0] ?? "Member";
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-card bg-bg shadow-e1">
-      <div className="relative aspect-[5/4] bg-mist">
-        <Link href={`/roommates/${r.id}`} className="block size-full" aria-label={`View ${first}'s profile`}>
+      <div className="relative aspect-[5/4] shrink-0 overflow-hidden bg-mist">
+        <Link href={`/roommates/${r.id}`} className="absolute inset-0 block" aria-label={`View ${first}'s profile`}>
           {url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={url} alt="" className="size-full object-cover" />
+            <img src={url} alt="" className="absolute inset-0 size-full object-cover" />
           ) : (
             <span className="flex size-full items-center justify-center">
               <Avatar name={r.full_name} path={null} size={96} />

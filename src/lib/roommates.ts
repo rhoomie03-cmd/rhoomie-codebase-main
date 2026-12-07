@@ -35,7 +35,7 @@ export type Lifestyle = {
   cleanliness: "very-tidy" | "tidy" | "relaxed";
   smoking: "no" | "outside" | "yes";
   drinking: "no" | "occasionally" | "socially";
-  pets: "love" | "allergic" | "have";
+  pets: "love" | "allergic" | "have" | "none";
 };
 
 export type Preferences = {
