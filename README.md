@@ -23,6 +23,32 @@ Built from the Rhoomie Figma file (Design system + Website Functioning pages) an
   you can **post** only in the city on your profile. Phone numbers in messages are
   hidden automatically, spam is limited to 5 messages per 10 seconds, and any message can be reported.
 
+## After login: two paths (`/home`)
+
+Logging in now lands on **Home**, which offers two ways to use Rhoomie. The top bar switches between them at any time
+(Home · City rooms · Find a roommate · Messages).
+
+1. **City chatrooms** (`/rooms`): unchanged.
+2. **Find a roommate** (matches the Figma *Website Functioning* page):
+   - `/profile/1–4`: Basics (photo, name, age, I am, work, city, "a room / a roommate for my flat") → Lifestyle
+     (Figma's 7 questions) → Budget & area (rent slider ₹5k–₹35k+, neighbourhood chips, move-in date, and "Your place"
+     for people offering a room) → Photos & bio (at least 2 photos, bio, things you love) → **Publish profile**.
+   - `/profile/live`: "You're live!" with how many people match.
+   - `/roommates`: Discover with the filter sidebar (neighbourhood, gender, drinking, lifestyle), Sort (best match,
+     newest, lowest rent, nearest), save (heart), Say hi. Only people whose budget overlaps yours are shown.
+   - `/roommates/[id]`: profile with **Why you match** bars, Save, Report, Block, and "Her/His place".
+   - `/matches`: All / New / Unread / Saved, new-and-recent row; matches expire after 14 days without a message.
+   - `/messages/[id]`: private chat with unread badges, "Seen", quick replies, phone numbers hidden.
+   - Home shows **Welcome back** stats (new matches, unread messages, new people near you).
+
+Privacy: lifestyle answers and preferences are readable only by their owner; others only see the score and a few
+tags, computed inside the database. Blocking hides both people from each other's Discover and closes their chat.
+
+### One-time setup for "Find a roommate"
+
+Supabase → SQL Editor → New query → paste all of `supabase/migrations/20261207120000_roommate_matching.sql` → Run.
+Run it after the MVP and admin files. It is safe to run again. It also creates the `profile-photos` storage bucket.
+
 ## Admin dashboard (`/admin`)
 
 Only people listed in the `admins` table can use it. The database itself checks this on

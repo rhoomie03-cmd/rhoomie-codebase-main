@@ -44,7 +44,9 @@ export default function ChooseCityPage() {
       setError(error);
       return;
     }
-    router.replace(`/rooms/${picked}`);
+    // Back to where they came from (e.g. the rooms' "Change my city"), else the Home choice.
+    const next = new URLSearchParams(window.location.search).get("next");
+    router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : "/home");
   }
 
   return (

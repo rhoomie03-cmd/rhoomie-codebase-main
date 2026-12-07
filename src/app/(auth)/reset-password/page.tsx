@@ -30,7 +30,7 @@ export default function ResetPasswordPage() {
       return;
     }
     toast("Password reset. You're logged in.", "success");
-    router.replace("/rooms");
+    router.replace("/home");
   }
 
   return (

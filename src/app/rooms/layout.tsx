@@ -29,7 +29,7 @@ export default function RoomsLayout({ children }: { children: ReactNode }) {
     Promise.all([fetchActiveCities(), fetchMyProfile(session.user.id)])
       .then(([cities, profile]) => {
         if (!profile?.city_slug) {
-          router.replace("/choose-city");
+          router.replace("/choose-city?next=/rooms");
           return;
         }
         setState({ session, profile, cities });

@@ -1,0 +1,172 @@
+"use client";
+
+import { Icon } from "@/components/Icon";
+import { photoUrl } from "@/lib/roommates";
+
+// Small building blocks from the Figma design system used by the roommate path:
+// Chip (single / multi select), Stepper, Match pill, Tag and Avatar.
+
+export function ChipGroup<T extends string>({
+  label,
+  hint,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  options: { value: T; label: string }[];
+  value: T | null | undefined;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-2.5">
+      <legend className="mb-2.5 text-label-m font-semibold text-ink">
+        {label}
+        {hint ? <span className="block text-body-s font-normal text-muted">{hint}</span> : null}
+      </legend>
+      <div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label={label}>
+        {options.map((o) => (
+          <Chip key={o.value} on={value === o.value} onClick={() => onChange(o.value)} role="radio">
+            {o.label}
+          </Chip>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function Chip({
+  on,
+  onClick,
+  children,
+  role = "checkbox",
+  small = false,
+}: {
+  on: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+  role?: "radio" | "checkbox";
+  small?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role={role}
+      aria-checked={on}
+      onClick={onClick}
+      className={[
+        "inline-flex items-center gap-1.5 rounded-full font-semibold transition-colors",
+        small ? "px-3 py-1.5 text-label-s" : "px-4 py-2.5 text-label-m",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal",
+        on ? "bg-teal text-on-dark" : "border border-line-strong bg-bg text-ink hover:border-teal",
+      ].join(" ")}
+    >
+      {on ? <Icon name="check" size={16} /> : null}
+      {children}
+    </button>
+  );
+}
+
+const STEP_NAMES = ["Basics", "Lifestyle", "Budget & area", "Photos & bio"];
+
+// Figma stepper: numbered circles joined by lines; done = teal check, current = marigold.
+export function Stepper({ step }: { step: number }) {
+  return (
+    <ol className="flex items-center justify-center gap-2 sm:gap-3" aria-label={`Step ${step} of 4`}>
+      {STEP_NAMES.map((name, i) => {
+        const n = i + 1;
+        const state = n < step ? "done" : n === step ? "current" : "todo";
+        return (
+          <li key={name} className="flex items-center gap-2 sm:gap-3" aria-current={state === "current" ? "step" : undefined}>
+            {i > 0 ? <span className={`h-px w-4 sm:w-8 ${n <= step ? "bg-teal" : "bg-line-strong"}`} aria-hidden="true" /> : null}
+            <span
+              className={[
+                "flex size-6 shrink-0 items-center justify-center rounded-full text-label-s font-semibold",
+                state === "done" ? "bg-teal text-on-dark" : state === "current" ? "bg-marigold text-on-cta" : "border border-line-strong text-muted",
+              ].join(" ")}
+            >
+              {state === "done" ? <Icon name="check" size={14} /> : n}
+            </span>
+            <span className={`hidden text-label-m md:inline ${state === "todo" ? "text-muted" : "font-semibold text-ink"}`}>{name}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+// Figma "Match pill": marigold with a sparkle.
+export function MatchPill({ score, size = "md", suffix = "match" }: { score: number; size?: "md" | "lg"; suffix?: string }) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 self-start rounded-full bg-marigold font-semibold text-on-cta ${
+        size === "lg" ? "px-3 py-1 text-label-s" : "px-2.5 py-1 text-overline"
+      }`}
+      title="Match score: lifestyle, budget, area and move-in date"
+    >
+      <Icon name="sparkle" size={size === "lg" ? 14 : 12} />
+      {score}% {suffix}
+    </span>
+  );
+}
+
+export function HeartButton({ saved, onToggle, label }: { saved: boolean; onToggle: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={saved}
+      aria-label={saved ? `Unsave ${label}` : `Save ${label}`}
+      className="flex size-8 items-center justify-center rounded-full bg-bg text-teal shadow-e1 transition-colors hover:bg-mist"
+    >
+      <Icon name="heart" size={18} className={saved ? "[&_path]:fill-teal" : ""} />
+    </button>
+  );
+}
+
+export function Tag({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center rounded-full bg-mist px-2.5 py-1 text-label-s font-semibold text-teal-deep">
+      {children}
+    </span>
+  );
+}
+
+export function Avatar({
+  name,
+  path,
+  size = 48,
+  rounded = "full",
+}: {
+  name: string | null;
+  path: string | null | undefined;
+  size?: number;
+  rounded?: "full" | "card";
+}) {
+  const url = photoUrl(path);
+  const initial = ((name ?? "?").trim()[0] ?? "?").toUpperCase();
+  const r = rounded === "full" ? "rounded-full" : "rounded-card";
+  if (url) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={url}
+        alt=""
+        width={size}
+        height={size}
+        style={{ width: size, height: size }}
+        className={`${r} shrink-0 object-cover`}
+      />
+    );
+  }
+  return (
+    <span
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }}
+      className={`${r} flex shrink-0 items-center justify-center bg-marigold font-bold text-on-cta`}
+      aria-hidden="true"
+    >
+      {initial}
+    </span>
+  );
+}

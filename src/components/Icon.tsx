@@ -35,6 +35,19 @@ const icons = {
       <path {...stroke} d="M3 7L12 13L21 7" />
     </>
   ),
+  heart: <path {...stroke} d="M12 20C12 20 3 14.5 3 8.5C3 6 5 4 7.5 4C9.5 4 11 5.2 12 6.8C13 5.2 14.5 4 16.5 4C19 4 21 6 21 8.5C21 14.5 12 20 12 20Z" />,
+  home: <path {...stroke} d="M3 11L12 4L21 11M5 9.5V20H10V14H14V20H19V9.5" />,
+  filter: <path {...stroke} d="M4 6H20M7 12H17M10 18H14" />,
+  camera: (
+    <>
+      <path {...stroke} d="M4 8H7.5L9 5.5H15L16.5 8H20V19H4V8Z" />
+      <circle {...stroke} cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  sparkle: <path {...stroke} d="M12 3L13.8 9.2L20 11L13.8 12.8L12 19L10.2 12.8L4 11L10.2 9.2L12 3Z" />,
+  calendar: <path {...stroke} d="M4 6H20V20H4V6ZM4 10H20M8 3V7M16 3V7" />,
+  search: <path {...stroke} d="M11 18C14.866 18 18 14.866 18 11C18 7.13401 14.866 4 11 4C7.13401 4 4 7.13401 4 11C4 14.866 7.13401 18 11 18ZM16 16L20 20" />,
+  plus: <path {...stroke} d="M12 5V19M5 12H19" />,
   check: <path {...stroke} d="M5 12.5L10 17L19 7" />,
   back: <path {...stroke} d="M15 5L8 12L15 19" />,
   chev: <path {...stroke} d="M9 5L16 12L9 19" />,
