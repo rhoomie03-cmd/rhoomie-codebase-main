@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, useState, type InputHTMLAttributes } from "react";
 import { Icon, type IconName } from "./Icon";
 
 // Figma "Input": default, focus, filled, error.
@@ -12,8 +12,11 @@ type Props = InputHTMLAttributes<HTMLInputElement> & {
   error?: string | null;
 };
 
-export function TextField({ label, icon, hint, error, id, className = "", ...rest }: Props) {
+export function TextField({ label, icon, hint, error, id, className = "", type, ...rest }: Props) {
   const autoId = useId();
+  // Password fields get a show/hide toggle (eye icon) on the right.
+  const isPassword = type === "password";
+  const [shown, setShown] = useState(false);
   const inputId = id ?? autoId;
   const hintId = `${inputId}-hint`;
   return (
@@ -35,8 +38,21 @@ export function TextField({ label, icon, hint, error, id, className = "", ...res
           aria-invalid={error ? true : undefined}
           aria-describedby={hint || error ? hintId : undefined}
           className="min-w-0 flex-1 bg-transparent text-body-m text-ink outline-none placeholder:text-muted"
+          type={isPassword && shown ? "text" : type}
           {...rest}
         />
+        {isPassword ? (
+          <button
+            type="button"
+            onClick={() => setShown((v) => !v)}
+            aria-label={shown ? "Hide password" : "Show password"}
+            aria-pressed={shown}
+            aria-controls={inputId}
+            className="-m-1 shrink-0 rounded-md p-1 text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
+          >
+            <Icon name={shown ? "eyeoff" : "eye"} size={20} />
+          </button>
+        ) : null}
       </div>
       {error ? (
         <p id={hintId} className="flex items-center gap-1.5 text-body-s text-error" role="alert">
