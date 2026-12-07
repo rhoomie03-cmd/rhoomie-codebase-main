@@ -100,6 +100,13 @@ const icons = {
     </>
   ),
   building: <path {...stroke} d="M4 21V5L12 2V21M12 8L20 11V21M8 8V9M8 12V13M8 16V17M16 13V14M16 17V18M2 21H22" />,
+  star: <path {...stroke} d="M12 3.5L14.6 8.8L20.5 9.6L16.2 13.7L17.3 19.5L12 16.7L6.7 19.5L7.8 13.7L3.5 9.6L9.4 8.8L12 3.5Z" />,
+  key: (
+    <>
+      <circle {...stroke} cx="8" cy="15" r="4" />
+      <path {...stroke} d="M11 12L20 3M16.5 6.5L19 9M14 9L16 11" />
+    </>
+  ),
   eye: (
     <>
       <path {...stroke} d="M3 12C3 12 7 6 12 6C17 6 21 12 21 12C21 12 17 18 12 18C7 18 3 12 3 12Z" />
