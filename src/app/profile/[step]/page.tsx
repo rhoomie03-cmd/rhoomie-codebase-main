@@ -641,7 +641,7 @@ function PhotosStep() {
           {photos.map((p, i) => (
             <div key={p} className="relative aspect-[4/5] overflow-hidden rounded-field bg-surface">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photoUrl(p) ?? ""} alt={`Photo ${i + 1}`} className="size-full object-cover" />
+              <img src={photoUrl(p) ?? ""} alt={`Photo ${i + 1}`} className="absolute inset-0 size-full object-cover" />
               <button
                 type="button"
                 onClick={() => setPhotos(photos.filter((x) => x !== p))}

@@ -100,7 +100,7 @@ export default function RoommateProfilePage() {
             <div className="relative aspect-[9/10] overflow-hidden rounded-card bg-mist">
               {current ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={current} alt={`${r.full_name ?? "Member"}, photo ${photo + 1}`} className="size-full object-cover" />
+                <img src={current} alt={`${r.full_name ?? "Member"}, photo ${photo + 1}`} className="absolute inset-0 size-full object-cover" />
               ) : (
                 <span className="flex size-full items-center justify-center">
                   <Avatar name={r.full_name} path={null} size={140} />
