@@ -206,7 +206,7 @@ export function ChatRoom({ city }: { city: City }) {
       ) : (
         <div className="shrink-0 border-t border-line bg-surface px-4 py-4 text-center text-body-s text-muted md:px-7">
           You can read every city&apos;s room, but you post only in your own.{" "}
-          <Link href="/choose-city" className="font-semibold text-teal">
+          <Link href={`/choose-city?next=/rooms/${city.slug}`} className="font-semibold text-teal">
             Moving to {city.name}?
           </Link>
         </div>

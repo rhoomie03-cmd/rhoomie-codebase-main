@@ -23,6 +23,31 @@ Built from the Rhoomie Figma file (Design system + Website Functioning pages) an
   you can **post** only in the city on your profile. Phone numbers in messages are
   hidden automatically, spam is limited to 5 messages per 10 seconds, and any message can be reported.
 
+## After login: two paths (`/home`)
+
+Logging in now lands on **Home**, which offers two ways to use Rhoomie. The top bar switches between them at any time
+(Home · City rooms · Find a roommate · Messages).
+
+1. **City chatrooms** (`/rooms`): unchanged.
+2. **Find a roommate** (from the Figma Website Functioning flows):
+   - `/profile/1–4`: Basics (name, age, gender, city, work, neighbourhood) → Lifestyle (sleep, food, guests,
+     tidiness, smoking, drinking, pets) → Budget & area (rent range, areas, move-in month, room, who you'd live with)
+     → Photos & bio (up to 4 photos, shrunk to ~150 KB in the browser; bio; things you love). Each step saves on its own.
+   - `/profile/live`: "Your profile is live!"
+   - `/roommates`: Discover, people in your city sorted by **match score** (lifestyle 50, budget 25, area 10,
+     move-in 10, same city 5), with filters (gender, budget, food, smoking, sleep).
+   - `/roommates/[id]`: full profile, **Say hi**, Report, Block.
+   - When both people say hi it's a **match** and a private chat opens at `/messages/[id]` (live, phone numbers hidden,
+     max 5 messages per 10 s, report and block).
+
+Privacy: lifestyle answers and preferences are readable only by their owner; others only see the score and a few
+tags, computed inside the database. Blocking hides both people from each other's Discover and closes their chat.
+
+### One-time setup for "Find a roommate"
+
+Supabase → SQL Editor → New query → paste all of `supabase/migrations/20261207120000_roommate_matching.sql` → Run.
+Run it after the MVP and admin files. It is safe to run again. It also creates the `profile-photos` storage bucket.
+
 ## Admin dashboard (`/admin`)
 
 Only people listed in the `admins` table can use it. The database itself checks this on

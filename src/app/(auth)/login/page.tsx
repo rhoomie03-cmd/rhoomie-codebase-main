@@ -54,7 +54,7 @@ export default function LoginPage() {
     }
     rememberLoginChoice(keep);
     track("login", { method: isEmail ? "email" : "phone" });
-    router.replace("/rooms");
+    router.replace("/home");
   }
 
   return (

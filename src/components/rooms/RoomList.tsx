@@ -32,7 +32,7 @@ export function RoomList({
     <div className="flex flex-col">
       <div className="flex items-center justify-between p-5">
         <h2 className="text-h3 font-bold text-ink">City rooms</h2>
-        <Link href="/choose-city" className="text-label-s font-semibold text-teal">
+        <Link href="/choose-city?next=/rooms" className="text-label-s font-semibold text-teal">
           Change my city
         </Link>
       </div>

@@ -13,7 +13,18 @@ export type EventName =
   | "login"
   | "city_room_opened"
   | "chat_message_sent"
-  | "message_reported";
+  | "message_reported"
+  | "home_viewed"
+  | "home_path_chosen"
+  | "profile_step_completed"
+  | "profile_live"
+  | "discover_viewed"
+  | "roommate_viewed"
+  | "said_hi"
+  | "match_made"
+  | "dm_sent"
+  | "user_reported"
+  | "user_blocked";
 
 type Props = Record<string, string | number | boolean | undefined>;
 
