@@ -21,16 +21,21 @@ export type MyProfile = {
   interests: string[];
   photo_paths: string[];
   is_live: boolean;
+  looking_for: "room" | "roommate" | null;
+  place_bhk: string | null;
+  place_rent: number | null;
+  place_furnished: boolean | null;
+  place_available: string | null;
 };
 
 export type Lifestyle = {
-  sleep: "early" | "night" | "flexible";
-  food: "veg" | "egg" | "non-veg";
-  guests: "rarely" | "sometimes" | "often";
-  cleanliness: "relaxed" | "tidy" | "very-tidy";
+  sleep: "early" | "late" | "night";
+  food: "veg" | "egg" | "non-veg" | "vegan";
+  guests: "rarely" | "weekends" | "often";
+  cleanliness: "very-tidy" | "tidy" | "relaxed";
   smoking: "no" | "outside" | "yes";
-  drinking: "no" | "socially" | "yes";
-  pets: "no" | "ok" | "have";
+  drinking: "no" | "occasionally" | "socially";
+  pets: "love" | "allergic" | "have";
 };
 
 export type Preferences = {
@@ -59,6 +64,8 @@ export type RoommateCard = {
   i_said_hi: boolean;
   said_hi_to_me: boolean;
   match_id: number | null;
+  saved: boolean;
+  total?: number;
 };
 
 export type RoommateDetail = Omit<RoommateCard, "photo_path"> & {
@@ -67,18 +74,48 @@ export type RoommateDetail = Omit<RoommateCard, "photo_path"> & {
   photo_paths: string[];
   areas: string[] | null;
   room_type: Preferences["room_type"] | null;
+  looking_for: MyProfile["looking_for"];
+  place_bhk: string | null;
+  place_rent: number | null;
+  place_furnished: boolean | null;
+  place_available: string | null;
+};
+
+export type MatchReason = { topic: string; fit: number; note: string; good: boolean };
+
+export type SavedRow = {
+  id: string;
+  full_name: string | null;
+  age: number | null;
+  photo_path: string | null;
+  occupation: string | null;
+  neighbourhood: string | null;
+  score: number;
+  saved_at: string;
+};
+
+export type WelcomeStats = {
+  since: string | null;
+  new_matches: number;
+  unread: number;
+  unread_from: string | null;
+  new_people: number;
 };
 
 export type MatchRow = {
   match_id: number;
   other_id: string;
   other_name: string | null;
+  other_age: number | null;
   other_photo: string | null;
   score: number | null;
   matched_at: string;
   last_body: string | null;
   last_at: string | null;
   last_from_me: boolean | null;
+  unread: number;
+  other_read_at: string | null;
+  saved: boolean;
 };
 
 export type DirectMessage = {
@@ -90,16 +127,21 @@ export type DirectMessage = {
   created_at: string;
 };
 
+export type SortBy = "match" | "newest" | "rent" | "nearest";
+
 export type DiscoverFilters = {
-  gender?: Gender;
-  budgetMax?: number;
-  food?: Lifestyle["food"];
-  smoking?: Lifestyle["smoking"];
-  sleep?: Lifestyle["sleep"];
+  gender?: "woman" | "man";
+  areas?: string[];
+  drinking?: "no" | "occasionally";
+  early?: boolean;
+  veg?: boolean;
+  nonsmoker?: boolean;
+  pets?: boolean;
 };
 
 const PROFILE_COLS =
-  "id,full_name,city_slug,age,gender,occupation,neighbourhood,bio,interests,photo_paths,is_live";
+  "id,full_name,city_slug,age,gender,occupation,neighbourhood,bio,interests,photo_paths,is_live," +
+  "looking_for,place_bhk,place_rent,place_furnished,place_available";
 
 export async function fetchFullProfile(userId: string): Promise<MyProfile | null> {
   const { data, error } = await getSupabase()
@@ -135,20 +177,23 @@ export function nextProfileStep(
   lifestyle: Lifestyle | null,
   prefs: Preferences | null,
 ): 1 | 2 | 3 | 4 | "done" {
-  if (!p.full_name || !p.age || !p.gender || !p.city_slug) return 1;
+  if (!p.full_name || !p.age || !p.gender || !p.city_slug || !p.looking_for) return 1;
   if (!lifestyle) return 2;
   if (!prefs) return 3;
   if (!p.is_live) return 4;
   return "done";
 }
 
-export async function discover(filters: DiscoverFilters, offset = 0): Promise<RoommateCard[]> {
+export async function discover(filters: DiscoverFilters, sort: SortBy, offset = 0): Promise<RoommateCard[]> {
   const { data, error } = await getSupabase().rpc("discover_roommates", {
     f_gender: filters.gender ?? null,
-    f_budget_max: filters.budgetMax ?? null,
-    f_food: filters.food ?? null,
-    f_smoking: filters.smoking ?? null,
-    f_sleep: filters.sleep ?? null,
+    f_areas: filters.areas?.length ? filters.areas : null,
+    f_drinking: filters.drinking ?? null,
+    f_early: !!filters.early,
+    f_veg: !!filters.veg,
+    f_nonsmoker: !!filters.nonsmoker,
+    f_pets: !!filters.pets,
+    sort_by: sort,
     page_size: 30,
     page_offset: offset,
   });
@@ -166,6 +211,53 @@ export async function fetchMatches(): Promise<MatchRow[]> {
   const { data, error } = await getSupabase().rpc("my_matches");
   if (error) throw error;
   return (data ?? []) as MatchRow[];
+}
+
+export async function fetchReasons(id: string): Promise<MatchReason[]> {
+  const { data, error } = await getSupabase().rpc("match_reasons", { target: id });
+  if (error) throw error;
+  return (data ?? []) as MatchReason[];
+}
+
+export async function fetchSaved(): Promise<SavedRow[]> {
+  const { data, error } = await getSupabase().rpc("my_saved");
+  if (error) throw error;
+  return (data ?? []) as SavedRow[];
+}
+
+export async function fetchWelcomeStats(): Promise<WelcomeStats | null> {
+  const { data, error } = await getSupabase().rpc("welcome_stats");
+  if (error) throw error;
+  return ((data ?? []) as WelcomeStats[])[0] ?? null;
+}
+
+export async function markRead(matchId: number) {
+  await getSupabase().rpc("mark_match_read", { m: matchId });
+}
+
+/** Heart / Save. Returns the new saved state. */
+export async function setSaved(id: string, save: boolean): Promise<boolean> {
+  const sb = getSupabase();
+  const { error } = save
+    ? await sb.from("saves").insert({ saved_id: id })
+    : await sb.from("saves").delete().eq("saved_id", id);
+  if (error && !/duplicate/i.test(error.message)) throw error;
+  return save;
+}
+
+/** Popular neighbourhoods per city, shown as chips in step 3 and on Discover. */
+export const CITY_AREAS: Record<string, string[]> = {
+  bangalore: ["Koramangala", "HSR Layout", "Indiranagar", "BTM Layout", "Jayanagar", "Whitefield", "Bellandur", "Marathahalli"],
+  hyderabad: ["Gachibowli", "Madhapur", "Hitech City", "Kondapur", "Banjara Hills", "Jubilee Hills", "Kukatpally"],
+  pune: ["Koregaon Park", "Viman Nagar", "Baner", "Hinjewadi", "Kharadi", "Aundh", "Wakad"],
+  "delhi-ncr": ["Gurugram Sector 43", "DLF Phase 3", "Hauz Khas", "Saket", "Noida Sector 62", "Lajpat Nagar", "Indirapuram"],
+  mumbai: ["Andheri West", "Bandra West", "Powai", "Lower Parel", "Goregaon", "Malad"],
+  chennai: ["Adyar", "Velachery", "OMR", "T. Nagar", "Anna Nagar", "Nungambakkam"],
+};
+
+export function formatRent(n: number | null | undefined) {
+  if (n == null) return null;
+  return `₹${n.toLocaleString("en-IN")}`;
 }
 
 export const DM_PAGE = 50;
@@ -228,8 +320,8 @@ export const GENDER_LABEL: Record<Gender, string> = {
 
 export function formatBudget(min: number | null, max: number | null) {
   if (min == null || max == null) return null;
-  const k = (n: number) => (n >= 1000 ? `${Math.round(n / 100) / 10}k` : `${n}`);
-  return `₹${k(min)}–${k(max)}`;
+  const k = (n: number) => `${Math.round(n / 100) / 10}`;
+  return `₹${k(min)}–${k(max)}k`;
 }
 
 export function formatMoveIn(d: string | null) {

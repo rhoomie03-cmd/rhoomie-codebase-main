@@ -21,6 +21,7 @@ export function MessagesFrame({ children }: { children: ReactNode }) {
   const current = pathname.split("/")[2];
   const onList = !current;
   const [matches, setMatches] = useState<MatchRow[] | null>(null);
+  const [q, setQ] = useState("");
 
   const reload = useCallback(() => {
     fetchMatches()
@@ -47,9 +48,23 @@ export function MessagesFrame({ children }: { children: ReactNode }) {
         <aside
           className={`${onList ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-y-auto border-line bg-bg lg:flex lg:w-[380px] lg:border-r`}
         >
-          <div className="p-5">
-            <h2 className="text-h3 font-bold text-ink">Messages</h2>
-            <p className="text-body-s text-muted">Private chats with your matches</p>
+          <div className="flex flex-col gap-3 p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-h3 font-bold text-ink">Messages</h2>
+              <Link href="/matches" aria-label="All matches" title="All matches" className="text-ink hover:text-teal">
+                <Icon name="edit" size={20} />
+              </Link>
+            </div>
+            <label className="flex items-center gap-2 rounded-full bg-surface px-4 py-2.5">
+              <Icon name="search" size={18} className="text-muted" />
+              <span className="sr-only">Search matches</span>
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search matches"
+                className="min-w-0 flex-1 bg-transparent text-body-s text-ink outline-none placeholder:text-muted"
+              />
+            </label>
           </div>
           {matches === null ? (
             <div className="flex justify-center p-6 text-teal">
@@ -67,7 +82,7 @@ export function MessagesFrame({ children }: { children: ReactNode }) {
             </div>
           ) : (
             <ul>
-              {matches.map((m) => {
+              {matches.filter((m) => !q.trim() || (m.other_name ?? "").toLowerCase().includes(q.trim().toLowerCase())).map((m) => {
                 const active = String(m.match_id) === current;
                 return (
                   <li key={m.match_id}>
@@ -80,10 +95,19 @@ export function MessagesFrame({ children }: { children: ReactNode }) {
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="flex items-center justify-between gap-2">
                           <span className="truncate text-label-m font-semibold text-ink">{m.other_name ?? "Member"}</span>
-                          <span className="shrink-0 text-body-s text-muted">{formatTime(m.last_at ?? m.matched_at)}</span>
+                          <span className={`shrink-0 text-body-s ${m.unread ? "font-semibold text-teal" : "text-muted"}`}>
+                            {formatTime(m.last_at ?? m.matched_at)}
+                          </span>
                         </span>
-                        <span className="truncate text-body-s text-muted">
-                          {m.last_body ? `${m.last_from_me ? "You: " : ""}${m.last_body}` : "New match! Say hello 👋"}
+                        <span className="flex items-center justify-between gap-2">
+                          <span className={`truncate text-body-s ${m.unread ? "font-semibold text-ink" : "text-muted"}`}>
+                            {m.last_body ? `${m.last_from_me ? "You: " : ""}${m.last_body}` : "New match! Say hello 👋"}
+                          </span>
+                          {m.unread ? (
+                            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-marigold px-1.5 text-overline font-bold text-on-cta">
+                              {m.unread}
+                            </span>
+                          ) : null}
                         </span>
                       </span>
                     </Link>

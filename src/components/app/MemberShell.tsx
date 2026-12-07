@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
+import Link from "next/link";
 import { AppHeader } from "@/components/rooms/AppHeader";
+import { Logo } from "@/components/Logo";
 import { Spinner } from "@/components/Button";
 import { Alert } from "@/components/Alert";
 import { fetchActiveCities } from "@/lib/rooms";
@@ -28,7 +30,16 @@ export function useMember() {
   return v;
 }
 
-export function MemberShell({ children, fill = false }: { children: ReactNode; fill?: boolean }) {
+export function MemberShell({
+  children,
+  fill = false,
+  flow = false,
+}: {
+  children: ReactNode;
+  fill?: boolean;
+  /** Onboarding screens (profile steps): just the logo and "Save and exit", as in Figma. */
+  flow?: boolean;
+}) {
   const session = useSession();
   const router = useRouter();
   const [profile, setProfile] = useState<MyProfile | null>(null);
@@ -87,7 +98,16 @@ export function MemberShell({ children, fill = false }: { children: ReactNode; f
   return (
     <MemberCtx.Provider value={{ session, profile, cities, refresh: load }}>
       <div className={`flex flex-col ${fill ? "h-dvh" : "min-h-dvh"}`}>
-        <AppHeader name={profile.full_name ?? "You"} />
+        {flow ? (
+          <header className="flex h-16 shrink-0 items-center justify-between px-5 md:px-10 xl:px-20">
+            <Logo href="/home" size="sm" />
+            <Link href="/home" className="text-label-s font-semibold text-teal hover:underline">
+              Save and exit
+            </Link>
+          </header>
+        ) : (
+          <AppHeader name={profile.full_name ?? "You"} />
+        )}
         <div className={`flex flex-1 flex-col ${fill ? "min-h-0" : ""}`}>{children}</div>
       </div>
     </MemberCtx.Provider>

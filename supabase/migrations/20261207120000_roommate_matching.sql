@@ -22,8 +22,18 @@ alter table public.profiles add column if not exists interests     text[] not nu
 alter table public.profiles add column if not exists photo_paths   text[] not null default '{}' check (cardinality(photo_paths) <= 4);
 alter table public.profiles add column if not exists is_live       boolean not null default false;
 alter table public.profiles add column if not exists went_live_at  timestamptz;
+-- "I'm looking for": a room in someone's flat, or a roommate for my flat.
+alter table public.profiles add column if not exists looking_for   text check (looking_for in ('room', 'roommate'));
+-- "Her place" card (only for people offering a room). Never an exact address.
+alter table public.profiles add column if not exists place_bhk       text check (char_length(place_bhk) <= 20);
+alter table public.profiles add column if not exists place_rent      int  check (place_rent between 1000 and 500000);
+alter table public.profiles add column if not exists place_furnished boolean;
+alter table public.profiles add column if not exists place_available date;
+-- For "Welcome back": what changed since your last visit.
+alter table public.profiles add column if not exists last_seen_at    timestamptz;
 
-grant update (age, gender, occupation, neighbourhood, bio, interests, photo_paths)
+grant update (age, gender, occupation, neighbourhood, bio, interests, photo_paths,
+              looking_for, place_bhk, place_rent, place_furnished, place_available)
   on public.profiles to authenticated;
 -- is_live is set only through go_live() below, so a half-filled profile can't appear in Discover.
 
@@ -32,15 +42,43 @@ grant update (age, gender, occupation, neighbourhood, bio, interests, photo_path
 -- ─────────────────────────────────────────────────────────────
 create table if not exists public.lifestyle_answers (
   user_id     uuid primary key default auth.uid() references public.profiles (id) on delete cascade,
-  sleep       text not null check (sleep in ('early', 'night', 'flexible')),
-  food        text not null check (food in ('veg', 'egg', 'non-veg')),
-  guests      text not null check (guests in ('rarely', 'sometimes', 'often')),
-  cleanliness text not null check (cleanliness in ('relaxed', 'tidy', 'very-tidy')),
-  smoking     text not null check (smoking in ('no', 'outside', 'yes')),
-  drinking    text not null check (drinking in ('no', 'socially', 'yes')),
-  pets        text not null check (pets in ('no', 'ok', 'have')),
+  sleep       text not null,
+  food        text not null,
+  guests      text not null,
+  cleanliness text not null,
+  smoking     text not null,
+  drinking    text not null,
+  pets        text not null,
   updated_at  timestamptz not null default now()
 );
+
+-- Answer options exactly as on the Figma "Profile 2 · Lifestyle" screen.
+-- (Re-applied every run, so older answers from an earlier version get mapped across.)
+do $$
+begin
+  alter table public.lifestyle_answers drop constraint if exists lifestyle_answers_sleep_check;
+  alter table public.lifestyle_answers drop constraint if exists lifestyle_answers_food_check;
+  alter table public.lifestyle_answers drop constraint if exists lifestyle_answers_guests_check;
+  alter table public.lifestyle_answers drop constraint if exists lifestyle_answers_cleanliness_check;
+  alter table public.lifestyle_answers drop constraint if exists lifestyle_answers_smoking_check;
+  alter table public.lifestyle_answers drop constraint if exists lifestyle_answers_drinking_check;
+  alter table public.lifestyle_answers drop constraint if exists lifestyle_answers_pets_check;
+
+  update public.lifestyle_answers set sleep = 'late' where sleep = 'flexible';
+  update public.lifestyle_answers set guests = 'weekends' where guests = 'sometimes';
+  update public.lifestyle_answers set drinking = case drinking when 'socially' then 'occasionally' when 'yes' then 'socially' else drinking end
+   where drinking in ('socially', 'yes');
+  update public.lifestyle_answers set pets = case pets when 'ok' then 'love' when 'no' then 'allergic' else pets end
+   where pets in ('ok', 'no');
+
+  alter table public.lifestyle_answers add constraint lifestyle_answers_sleep_check       check (sleep in ('early', 'late', 'night'));            -- before 11 pm · 11 pm–1 am · after 1 am
+  alter table public.lifestyle_answers add constraint lifestyle_answers_food_check        check (food in ('veg', 'egg', 'non-veg', 'vegan'));
+  alter table public.lifestyle_answers add constraint lifestyle_answers_guests_check      check (guests in ('rarely', 'weekends', 'often'));
+  alter table public.lifestyle_answers add constraint lifestyle_answers_cleanliness_check check (cleanliness in ('very-tidy', 'tidy', 'relaxed'));  -- spotless · tidy enough · relaxed
+  alter table public.lifestyle_answers add constraint lifestyle_answers_smoking_check     check (smoking in ('no', 'outside', 'yes'));
+  alter table public.lifestyle_answers add constraint lifestyle_answers_drinking_check    check (drinking in ('no', 'occasionally', 'socially'));
+  alter table public.lifestyle_answers add constraint lifestyle_answers_pets_check        check (pets in ('love', 'allergic', 'have'));
+end $$;
 
 alter table public.lifestyle_answers enable row level security;
 drop policy if exists "Own lifestyle answers only" on public.lifestyle_answers;
@@ -111,6 +149,52 @@ revoke execute on function public.is_blocked_between(uuid, uuid) from public, an
 --    can read anyone else's raw answers.
 --    Budget overlap 25 · lifestyle 50 · areas 10 · move-in month 10 · same city 5
 -- ─────────────────────────────────────────────────────────────
+
+-- How close two answers are: 1 = same, 0.5 = next to each other, 0 = far apart.
+create or replace function public.answer_fit(question text, x text, y text)
+returns numeric
+language sql immutable set search_path = ''
+as $$
+  select case
+    when x is null or y is null then 0
+    when x = y then 1
+    when question = 'pets' then case when 'allergic' in (x, y) then 0 else 1 end
+    else case abs(
+      array_position(case question
+        when 'sleep'       then array['early', 'late', 'night']
+        when 'food'        then array['vegan', 'veg', 'egg', 'non-veg']
+        when 'guests'      then array['rarely', 'weekends', 'often']
+        when 'cleanliness' then array['very-tidy', 'tidy', 'relaxed']
+        when 'smoking'     then array['no', 'outside', 'yes']
+        when 'drinking'    then array['no', 'occasionally', 'socially']
+      end, x)
+      - array_position(case question
+        when 'sleep'       then array['early', 'late', 'night']
+        when 'food'        then array['vegan', 'veg', 'egg', 'non-veg']
+        when 'guests'      then array['rarely', 'weekends', 'often']
+        when 'cleanliness' then array['very-tidy', 'tidy', 'relaxed']
+        when 'smoking'     then array['no', 'outside', 'yes']
+        when 'drinking'    then array['no', 'occasionally', 'socially']
+      end, y)) when 0 then 1 when 1 then 0.5 else 0 end
+  end;
+$$;
+
+create or replace function public.budget_fit(a uuid, b uuid)
+returns numeric
+language sql stable security definer set search_path = ''
+as $$
+  select case
+    when pa.user_id is null or pb.user_id is null then 0
+    when least(pa.budget_max, pb.budget_max) < greatest(pa.budget_min, pb.budget_min) then 0
+    else least(1, (least(pa.budget_max, pb.budget_max) - greatest(pa.budget_min, pb.budget_min) + 1000)::numeric
+                  / greatest(least(pa.budget_max - pa.budget_min, pb.budget_max - pb.budget_min), 1000))
+  end
+  from (select 1) one
+  left join public.preferences pa on pa.user_id = a
+  left join public.preferences pb on pb.user_id = b;
+$$;
+revoke execute on function public.budget_fit(uuid, uuid) from public, anon, authenticated;
+
 create or replace function public.match_score(a uuid, b uuid)
 returns int
 language plpgsql stable security definer set search_path = ''
@@ -121,45 +205,31 @@ declare
   pa public.preferences;
   pb public.preferences;
   pts numeric := 0;
-  overlap int;
-  narrow int;
-  ord text[];
 begin
   select * into la from public.lifestyle_answers where user_id = a;
   select * into lb from public.lifestyle_answers where user_id = b;
   select * into pa from public.preferences where user_id = a;
   select * into pb from public.preferences where user_id = b;
 
-  -- Budget: share of the narrower range that overlaps.
   if pa.user_id is not null and pb.user_id is not null then
-    overlap := least(pa.budget_max, pb.budget_max) - greatest(pa.budget_min, pb.budget_min);
-    narrow  := greatest(least(pa.budget_max - pa.budget_min, pb.budget_max - pb.budget_min), 1000);
-    if overlap >= 0 then
-      pts := pts + 25 * least(1, (overlap + 1000)::numeric / narrow);
-    end if;
+    pts := pts + 25 * public.budget_fit(a, b);
     if pa.areas && pb.areas then pts := pts + 10; end if;
-    if pa.move_in is null or pb.move_in is null
-       or abs(pa.move_in - pb.move_in) <= 31 then
+    if pa.move_in is null or pb.move_in is null or abs(pa.move_in - pb.move_in) <= 31 then
       pts := pts + 10;
     elsif abs(pa.move_in - pb.move_in) <= 62 then
       pts := pts + 5;
     end if;
   end if;
 
-  -- Lifestyle: 7 questions, ~7 points each. Same answer = full, next-door answer = half.
   if la.user_id is not null and lb.user_id is not null then
-    pts := pts + case when la.sleep = lb.sleep then 1 when 'flexible' in (la.sleep, lb.sleep) then 0.5 else 0 end * 50.0 / 7;
-    ord := array['veg', 'egg', 'non-veg'];
-    pts := pts + case abs(array_position(ord, la.food) - array_position(ord, lb.food)) when 0 then 1 when 1 then 0.5 else 0 end * 50.0 / 7;
-    ord := array['rarely', 'sometimes', 'often'];
-    pts := pts + case abs(array_position(ord, la.guests) - array_position(ord, lb.guests)) when 0 then 1 when 1 then 0.5 else 0 end * 50.0 / 7;
-    ord := array['relaxed', 'tidy', 'very-tidy'];
-    pts := pts + case abs(array_position(ord, la.cleanliness) - array_position(ord, lb.cleanliness)) when 0 then 1 when 1 then 0.5 else 0 end * 50.0 / 7;
-    ord := array['no', 'outside', 'yes'];
-    pts := pts + case abs(array_position(ord, la.smoking) - array_position(ord, lb.smoking)) when 0 then 1 when 1 then 0.5 else 0 end * 50.0 / 7;
-    ord := array['no', 'socially', 'yes'];
-    pts := pts + case abs(array_position(ord, la.drinking) - array_position(ord, lb.drinking)) when 0 then 1 when 1 then 0.5 else 0 end * 50.0 / 7;
-    pts := pts + case when la.pets = lb.pets then 1 when 'ok' in (la.pets, lb.pets) then 1 else 0 end * 50.0 / 7;
+    pts := pts + 50.0 / 7 * (
+        public.answer_fit('sleep', la.sleep, lb.sleep)
+      + public.answer_fit('food', la.food, lb.food)
+      + public.answer_fit('guests', la.guests, lb.guests)
+      + public.answer_fit('cleanliness', la.cleanliness, lb.cleanliness)
+      + public.answer_fit('smoking', la.smoking, lb.smoking)
+      + public.answer_fit('drinking', la.drinking, lb.drinking)
+      + public.answer_fit('pets', la.pets, lb.pets));
   end if;
 
   if (select city_slug from public.profiles where id = a) = (select city_slug from public.profiles where id = b) then
@@ -171,22 +241,81 @@ end;
 $$;
 revoke execute on function public.match_score(uuid, uuid) from public, anon, authenticated;
 
--- Friendly tags for a card ("Vegetarian", "Non-smoker", "Early bird"…).
+-- Friendly tags for a card ("Early riser", "Vegetarian", "Non-smoker"…), as on Figma Discover.
 create or replace function public.lifestyle_tags(target uuid)
 returns text[]
 language sql stable security definer set search_path = ''
 as $$
   select array_remove(array[
-    case l.sleep when 'early' then 'Early bird' when 'night' then 'Night owl' end,
-    case l.food when 'veg' then 'Vegetarian' when 'egg' then 'Eggetarian' when 'non-veg' then 'Non-veg' end,
+    case l.sleep when 'early' then 'Early riser' when 'night' then 'Night owl' end,
+    case l.food when 'veg' then 'Vegetarian' when 'vegan' then 'Vegan' when 'egg' then 'Eggetarian' when 'non-veg' then 'Non-veg' end,
     case l.smoking when 'no' then 'Non-smoker' when 'outside' then 'Smokes outside' end,
-    case l.cleanliness when 'very-tidy' then 'Very tidy' when 'tidy' then 'Tidy' end,
-    case l.pets when 'have' then 'Has a pet' when 'ok' then 'Pet friendly' end,
-    case l.guests when 'rarely' then 'Quiet home' when 'often' then 'Social' end
+    case l.cleanliness when 'very-tidy' then 'Spotless' when 'tidy' then 'Tidy' end,
+    case l.pets when 'have' then 'Has a pet' when 'love' then 'Pet friendly' end,
+    case l.guests when 'rarely' then 'Quiet home' when 'weekends' then 'Weekend guests' when 'often' then 'Social' end
   ], null)
   from public.lifestyle_answers l where l.user_id = target;
 $$;
 revoke execute on function public.lifestyle_tags(uuid) from public, anon, authenticated;
+
+-- "Why you match" (Figma Roommate profile): one bar per topic with a short note.
+-- Notes never reveal the other person's exact answer beyond what their tags already show.
+create or replace function public.match_reasons(target uuid)
+returns table (topic text, fit int, note text, good boolean)
+language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  la public.lifestyle_answers;
+  lb public.lifestyle_answers;
+  pa public.preferences;
+  pb public.preferences;
+  f numeric;
+  pron text;
+begin
+  if me is null or me = target or public.is_blocked_between(me, target) then return; end if;
+  select * into la from public.lifestyle_answers where user_id = me;
+  select * into lb from public.lifestyle_answers where user_id = target;
+  select * into pa from public.preferences where user_id = me;
+  select * into pb from public.preferences where user_id = target;
+  if la.user_id is null or lb.user_id is null then return; end if;
+  select case gender when 'woman' then 'She' when 'man' then 'He' else 'They' end into pron
+    from public.profiles where id = target;
+
+  f := public.answer_fit('sleep', la.sleep, lb.sleep);
+  topic := 'Sleep schedule'; fit := round(f * 100); good := f >= 0.5;
+  note := case when f = 1 then case la.sleep when 'early' then 'Both early risers' when 'night' then 'Both night owls' else 'Same bedtime' end
+               when f = 0.5 then 'Close enough' else 'Different hours' end;
+  return next;
+
+  f := public.answer_fit('food', la.food, lb.food);
+  topic := 'Food'; fit := round(f * 100); good := f >= 0.5;
+  note := case when f = 1 then case la.food when 'veg' then 'Both vegetarian' when 'vegan' then 'Both vegan' when 'egg' then 'Both eggetarian' else 'Both non-veg' end
+               when f = 0.5 then 'Close enough' else 'Different kitchens' end;
+  return next;
+
+  f := public.answer_fit('cleanliness', la.cleanliness, lb.cleanliness);
+  topic := 'Cleanliness'; fit := round(f * 100); good := f >= 0.5;
+  note := case when f = 1 then case la.cleanliness when 'very-tidy' then 'Spotless, both' when 'tidy' then 'Tidy enough, both' else 'Relaxed, both' end
+               when f = 0.5 then 'Close enough' else 'Different standards' end;
+  return next;
+
+  f := public.budget_fit(me, target);
+  topic := 'Budget'; fit := round(f * 100); good := f > 0;
+  note := case when f > 0 then 'Overlaps ₹' || round(greatest(pa.budget_min, pb.budget_min) / 1000.0) || 'k – ₹' || round(least(pa.budget_max, pb.budget_max) / 1000.0) || 'k'
+               else 'Budgets don''t overlap' end;
+  return next;
+
+  f := public.answer_fit('guests', la.guests, lb.guests);
+  topic := 'Guests'; fit := round(f * 100); good := f = 1;
+  note := case when f = 1 then 'Same comfort level'
+               when array_position(array['rarely', 'weekends', 'often'], lb.guests) < array_position(array['rarely', 'weekends', 'often'], la.guests)
+                 then pron || ' prefers fewer' else pron || ' likes more' end;
+  return next;
+end;
+$$;
+revoke execute on function public.match_reasons(uuid) from public, anon;
+grant execute on function public.match_reasons(uuid) to authenticated;
 
 -- ─────────────────────────────────────────────────────────────
 -- 6. "Go live": the last step. Checks the profile is complete first.
@@ -204,7 +333,7 @@ begin
   if p.banned_at is not null then
     raise exception 'Your account has been suspended.' using errcode = 'P0001';
   end if;
-  if p.full_name is null or p.age is null or p.gender is null or p.city_slug is null then
+  if p.full_name is null or p.age is null or p.gender is null or p.city_slug is null or p.looking_for is null then
     raise exception 'Finish step 1 (Basics) first.' using errcode = 'P0001';
   end if;
   if not exists (select 1 from public.lifestyle_answers where user_id = me) then
@@ -212,6 +341,9 @@ begin
   end if;
   if not exists (select 1 from public.preferences where user_id = me) then
     raise exception 'Finish step 3 (Budget & area) first.' using errcode = 'P0001';
+  end if;
+  if cardinality(p.photo_paths) < 2 or coalesce(char_length(btrim(p.bio)), 0) < 10 then
+    raise exception 'Add at least two photos and a short bio.' using errcode = 'P0001';
   end if;
   update public.profiles
      set is_live = true, went_live_at = coalesce(went_live_at, now())
@@ -392,69 +524,143 @@ begin
 end $$;
 
 -- ─────────────────────────────────────────────────────────────
--- 9. Discover feed and one roommate's card.
+-- 9. Saved profiles (the heart on Discover, "Save" on a profile,
+--    and the "Saved" tab on Matches). Private to the person saving.
+-- ─────────────────────────────────────────────────────────────
+create table if not exists public.saves (
+  user_id     uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  saved_id    uuid not null references public.profiles (id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  primary key (user_id, saved_id),
+  check (user_id <> saved_id)
+);
+alter table public.saves enable row level security;
+drop policy if exists "Own saves only" on public.saves;
+create policy "Own saves only"
+  on public.saves for all to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+grant select, insert, delete on public.saves to authenticated;
+
+-- Read receipts for 1:1 chats ("Seen", unread badges).
+create table if not exists public.match_reads (
+  match_id      bigint not null references public.matches (id) on delete cascade,
+  user_id       uuid not null references public.profiles (id) on delete cascade,
+  last_read_at  timestamptz not null default now(),
+  primary key (match_id, user_id)
+);
+alter table public.match_reads enable row level security;
+drop policy if exists "Members of a chat see its read receipts" on public.match_reads;
+create policy "Members of a chat see its read receipts"
+  on public.match_reads for select to authenticated
+  using (public.is_match_member(match_id));
+grant select on public.match_reads to authenticated;
+
+create or replace function public.mark_match_read(m bigint)
+returns void
+language sql security definer set search_path = ''
+as $$
+  insert into public.match_reads (match_id, user_id, last_read_at)
+  select m, auth.uid(), now() where public.is_match_member(m)
+  on conflict (match_id, user_id) do update set last_read_at = now();
+$$;
+revoke execute on function public.mark_match_read(bigint) from public, anon;
+grant execute on function public.mark_match_read(bigint) to authenticated;
+
+-- ─────────────────────────────────────────────────────────────
+-- 10. Discover (Figma "Discover", "Filters", "Sort"), one roommate's
+--     card (Figma "Roommate profile"), Matches and Messages lists.
 -- ─────────────────────────────────────────────────────────────
 drop function if exists public.discover_roommates(text, int, text, text, text, int, int);
+drop function if exists public.discover_roommates(text, text[], text, boolean, boolean, boolean, boolean, text, int, int);
 create or replace function public.discover_roommates(
-  f_gender     text default null,   -- 'woman' | 'man' | 'non-binary'
-  f_budget_max int  default null,   -- only people whose budget starts at or below this
-  f_food       text default null,   -- 'veg' | 'egg' | 'non-veg'
-  f_smoking    text default null,   -- 'no' | 'outside' | 'yes'
-  f_sleep      text default null,   -- 'early' | 'night' | 'flexible'
-  page_size    int  default 30,
-  page_offset  int  default 0
+  f_gender     text    default null,   -- 'woman' | 'man'
+  f_areas      text[]  default null,   -- neighbourhoods; matches someone's area or preferred areas
+  f_drinking   text    default null,   -- 'no' = doesn't drink · 'occasionally' = no or occasionally
+  f_early      boolean default false,  -- early riser
+  f_veg        boolean default false,  -- vegetarian (or vegan)
+  f_nonsmoker  boolean default false,
+  f_pets       boolean default false,  -- pet friendly (loves or has pets)
+  sort_by      text    default 'match',-- 'match' | 'newest' | 'rent' | 'nearest'
+  page_size    int     default 30,
+  page_offset  int     default 0
 )
 returns table (
   id uuid, full_name text, age int, gender text, occupation text, neighbourhood text,
   city_slug text, photo_path text, budget_min int, budget_max int, move_in date,
-  tags text[], score int, i_said_hi boolean, said_hi_to_me boolean, match_id bigint
+  tags text[], score int, i_said_hi boolean, said_hi_to_me boolean, match_id bigint,
+  saved boolean, total bigint
 )
 language plpgsql stable security definer set search_path = ''
 as $$
 declare
   me uuid := auth.uid();
   my_city text;
-  my_pref text;
+  my_areas text[];
+  my_min int;
+  my_max int;
 begin
   if me is null then return; end if;
   select p.city_slug into my_city from public.profiles p where p.id = me;
-  select pr.roommate_gender into my_pref from public.preferences pr where pr.user_id = me;
+  select coalesce(pr.areas, '{}'), pr.budget_min, pr.budget_max into my_areas, my_min, my_max
+    from public.preferences pr where pr.user_id = me;
 
   return query
-  select p.id, p.full_name, p.age, p.gender, p.occupation, p.neighbourhood,
-         p.city_slug, p.photo_paths[1], pr.budget_min, pr.budget_max, pr.move_in,
-         coalesce(public.lifestyle_tags(p.id), '{}'), public.match_score(me, p.id),
-         exists (select 1 from public.likes l where l.from_user = me and l.to_user = p.id),
-         exists (select 1 from public.likes l where l.from_user = p.id and l.to_user = me),
-         (select m.id from public.matches m
-           where m.user_a = least(me, p.id) and m.user_b = greatest(me, p.id))
-  from public.profiles p
-  left join public.preferences pr on pr.user_id = p.id
-  left join public.lifestyle_answers la on la.user_id = p.id
-  where p.is_live and p.banned_at is null and p.id <> me
-    and p.city_slug = my_city
-    and not public.is_blocked_between(me, p.id)
-    and (coalesce(my_pref, 'any') = 'any'
-         or (my_pref = 'women' and p.gender = 'woman')
-         or (my_pref = 'men' and p.gender = 'man'))
-    and (f_gender is null or p.gender = f_gender)
-    and (f_budget_max is null or pr.budget_min <= f_budget_max)
-    and (f_food is null or la.food = f_food)
-    and (f_smoking is null or la.smoking = f_smoking)
-    and (f_sleep is null or la.sleep = f_sleep)
-  order by 13 desc, p.went_live_at desc
+  with c as (
+    select p.id, p.full_name, p.age, p.gender, p.occupation,
+           coalesce(p.neighbourhood, pr.areas[1]) as hood,
+           p.city_slug, p.photo_paths[1] as photo, pr.budget_min, pr.budget_max, pr.move_in,
+           coalesce(public.lifestyle_tags(p.id), '{}') as tags,
+           public.match_score(me, p.id) as score,
+           p.went_live_at,
+           (coalesce(pr.areas, '{}') && coalesce(my_areas, '{}')) as near
+    from public.profiles p
+    left join public.preferences pr on pr.user_id = p.id
+    left join public.lifestyle_answers la on la.user_id = p.id
+    where p.is_live and p.banned_at is null and p.id <> me
+      and p.city_slug = my_city
+      and not public.is_blocked_between(me, p.id)
+      -- Figma: "We'll only show people whose budget overlaps with yours."
+      and (my_min is null or pr.user_id is null or (pr.budget_min <= my_max and pr.budget_max >= my_min))
+      and (f_gender is null or p.gender = f_gender)
+      and (f_areas is null or cardinality(f_areas) = 0
+           or p.neighbourhood = any (f_areas) or coalesce(pr.areas, '{}') && f_areas)
+      and (f_drinking is null
+           or (f_drinking = 'no' and la.drinking = 'no')
+           or (f_drinking = 'occasionally' and la.drinking in ('no', 'occasionally')))
+      and (not f_early or la.sleep = 'early')
+      and (not f_veg or la.food in ('veg', 'vegan'))
+      and (not f_nonsmoker or la.smoking = 'no')
+      and (not f_pets or la.pets in ('love', 'have'))
+  )
+  select c.id, c.full_name, c.age, c.gender, c.occupation, c.hood,
+         c.city_slug, c.photo, c.budget_min, c.budget_max, c.move_in,
+         c.tags, c.score,
+         exists (select 1 from public.likes l where l.from_user = me and l.to_user = c.id),
+         exists (select 1 from public.likes l where l.from_user = c.id and l.to_user = me),
+         (select m.id from public.matches m where m.user_a = least(me, c.id) and m.user_b = greatest(me, c.id)),
+         exists (select 1 from public.saves s where s.user_id = me and s.saved_id = c.id),
+         count(*) over ()
+  from c
+  order by
+    case when sort_by = 'newest' then extract(epoch from c.went_live_at) end desc nulls last,
+    case when sort_by = 'rent' then c.budget_min end asc nulls last,
+    case when sort_by = 'nearest' then c.near end desc,
+    c.score desc, c.went_live_at desc
   limit least(greatest(page_size, 1), 50) offset greatest(page_offset, 0);
 end;
 $$;
-revoke execute on function public.discover_roommates(text, int, text, text, text, int, int) from public, anon;
-grant execute on function public.discover_roommates(text, int, text, text, text, int, int) to authenticated;
+revoke execute on function public.discover_roommates(text, text[], text, boolean, boolean, boolean, boolean, text, int, int) from public, anon;
+grant execute on function public.discover_roommates(text, text[], text, boolean, boolean, boolean, boolean, text, int, int) to authenticated;
 
+drop function if exists public.get_roommate(uuid);
 create or replace function public.get_roommate(target uuid)
 returns table (
   id uuid, full_name text, age int, gender text, occupation text, neighbourhood text,
   city_slug text, bio text, interests text[], photo_paths text[],
   budget_min int, budget_max int, areas text[], move_in date, room_type text,
-  tags text[], score int, i_said_hi boolean, said_hi_to_me boolean, match_id bigint
+  looking_for text, place_bhk text, place_rent int, place_furnished boolean, place_available date,
+  tags text[], score int, i_said_hi boolean, said_hi_to_me boolean, match_id bigint, saved boolean
 )
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -463,14 +669,16 @@ declare
 begin
   if me is null or public.is_blocked_between(me, target) then return; end if;
   return query
-  select p.id, p.full_name, p.age, p.gender, p.occupation, p.neighbourhood,
+  select p.id, p.full_name, p.age, p.gender, p.occupation, coalesce(p.neighbourhood, pr.areas[1]),
          p.city_slug, p.bio, p.interests, p.photo_paths,
          pr.budget_min, pr.budget_max, pr.areas, pr.move_in, pr.room_type,
+         p.looking_for, p.place_bhk, p.place_rent, p.place_furnished, p.place_available,
          coalesce(public.lifestyle_tags(p.id), '{}'), public.match_score(me, p.id),
          exists (select 1 from public.likes l where l.from_user = me and l.to_user = p.id),
          exists (select 1 from public.likes l where l.from_user = p.id and l.to_user = me),
          (select m.id from public.matches m
-           where m.user_a = least(me, p.id) and m.user_b = greatest(me, p.id))
+           where m.user_a = least(me, p.id) and m.user_b = greatest(me, p.id)),
+         exists (select 1 from public.saves s where s.user_id = me and s.saved_id = p.id)
   from public.profiles p
   left join public.preferences pr on pr.user_id = p.id
   where p.id = target and p.banned_at is null
@@ -481,21 +689,29 @@ $$;
 revoke execute on function public.get_roommate(uuid) from public, anon;
 grant execute on function public.get_roommate(uuid) to authenticated;
 
--- ─────────────────────────────────────────────────────────────
--- 10. My matches, with the latest message (Messages list).
--- ─────────────────────────────────────────────────────────────
+-- My matches for the Matches page and Messages list.
+-- Figma rule: matches expire after 14 days without a message.
+drop function if exists public.my_matches();
 create or replace function public.my_matches()
 returns table (
-  match_id bigint, other_id uuid, other_name text, other_photo text,
+  match_id bigint, other_id uuid, other_name text, other_age int, other_photo text,
   score int, matched_at timestamptz,
-  last_body text, last_at timestamptz, last_from_me boolean
+  last_body text, last_at timestamptz, last_from_me boolean,
+  unread int, other_read_at timestamptz, saved boolean
 )
 language sql stable security definer set search_path = ''
 as $$
-  select m.id, o.id, o.full_name, o.photo_paths[1], m.score, m.created_at,
-         d.body, d.created_at, d.sender_id = auth.uid()
+  select m.id, o.id, o.full_name, o.age, o.photo_paths[1], m.score, m.created_at,
+         d.body, d.created_at, d.sender_id = auth.uid(),
+         (select count(*)::int from public.direct_messages x
+           where x.match_id = m.id and not x.hidden and x.sender_id <> auth.uid()
+             and x.created_at > coalesce(mine.last_read_at, '-infinity')),
+         theirs.last_read_at,
+         exists (select 1 from public.saves s where s.user_id = auth.uid() and s.saved_id = o.id)
   from public.matches m
   join public.profiles o on o.id = case when m.user_a = auth.uid() then m.user_b else m.user_a end
+  left join public.match_reads mine on mine.match_id = m.id and mine.user_id = auth.uid()
+  left join public.match_reads theirs on theirs.match_id = m.id and theirs.user_id = o.id
   left join lateral (
     select dm.body, dm.created_at, dm.sender_id from public.direct_messages dm
     where dm.match_id = m.id and not dm.hidden
@@ -504,10 +720,55 @@ as $$
   where auth.uid() in (m.user_a, m.user_b)
     and o.banned_at is null
     and not public.is_blocked_between(m.user_a, m.user_b)
+    and (d.created_at is not null or m.created_at > now() - interval '14 days')
   order by coalesce(d.created_at, m.created_at) desc;
 $$;
 revoke execute on function public.my_matches() from public, anon;
 grant execute on function public.my_matches() to authenticated;
+
+-- Saved profiles that aren't matches yet (Matches → Saved).
+create or replace function public.my_saved()
+returns table (id uuid, full_name text, age int, photo_path text, occupation text, neighbourhood text, score int, saved_at timestamptz)
+language sql stable security definer set search_path = ''
+as $$
+  select p.id, p.full_name, p.age, p.photo_paths[1], p.occupation, p.neighbourhood,
+         public.match_score(auth.uid(), p.id), s.created_at
+  from public.saves s
+  join public.profiles p on p.id = s.saved_id
+  where s.user_id = auth.uid() and p.is_live and p.banned_at is null
+    and not public.is_blocked_between(auth.uid(), p.id)
+  order by s.created_at desc;
+$$;
+revoke execute on function public.my_saved() from public, anon;
+grant execute on function public.my_saved() to authenticated;
+
+-- "Welcome back" numbers since the last visit, then remember this visit.
+create or replace function public.welcome_stats()
+returns table (since timestamptz, new_matches int, unread int, unread_from text, new_people int)
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  last timestamptz;
+  city text;
+begin
+  if me is null then return; end if;
+  select p.last_seen_at, p.city_slug into last, city from public.profiles p where p.id = me;
+  since := last;
+  select count(*) into new_matches from public.matches m
+   where me in (m.user_a, m.user_b) and m.created_at > coalesce(last, '-infinity');
+  select coalesce(sum(x.unread), 0), (array_agg(x.other_name order by x.last_at desc) filter (where x.unread > 0))[1]
+    into unread, unread_from
+    from public.my_matches() x;
+  select count(*) into new_people from public.profiles p
+   where p.is_live and p.city_slug = city and p.id <> me and p.banned_at is null
+     and p.went_live_at > coalesce(last, now() - interval '7 days');
+  update public.profiles set last_seen_at = now() where id = me;
+  return next;
+end;
+$$;
+revoke execute on function public.welcome_stats() from public, anon;
+grant execute on function public.welcome_stats() to authenticated;
 
 -- ─────────────────────────────────────────────────────────────
 -- 11. Profile photos (Supabase Storage). Each person writes only to

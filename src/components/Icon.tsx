@@ -45,6 +45,8 @@ const icons = {
     </>
   ),
   sparkle: <path {...stroke} d="M12 3L13.8 9.2L20 11L13.8 12.8L12 19L10.2 12.8L4 11L10.2 9.2L12 3Z" />,
+  calendar: <path {...stroke} d="M4 6H20V20H4V6ZM4 10H20M8 3V7M16 3V7" />,
+  search: <path {...stroke} d="M11 18C14.866 18 18 14.866 18 11C18 7.13401 14.866 4 11 4C7.13401 4 4 7.13401 4 11C4 14.866 7.13401 18 11 18ZM16 16L20 20" />,
   plus: <path {...stroke} d="M12 5V19M5 12H19" />,
   check: <path {...stroke} d="M5 12.5L10 17L19 7" />,
   back: <path {...stroke} d="M15 5L8 12L15 19" />,

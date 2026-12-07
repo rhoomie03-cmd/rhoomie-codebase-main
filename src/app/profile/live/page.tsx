@@ -1,52 +1,67 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useMember } from "@/components/app/MemberShell";
 import { ButtonLink } from "@/components/Button";
 import { Icon } from "@/components/Icon";
-import { Avatar, Tag } from "@/components/roommates/ui";
+import { Avatar } from "@/components/roommates/ui";
+import { discover, fetchPreferences, type RoommateCard } from "@/lib/roommates";
 
 // Figma "Profile live": the end of onboarding.
 export default function ProfileLivePage() {
   const { profile, cities } = useMember();
   const city = cities.find((c) => c.slug === profile.city_slug);
+  const [top, setTop] = useState<RoommateCard[] | null>(null);
+  const [areas, setAreas] = useState<string[]>([]);
+
+  useEffect(() => {
+    discover({}, "match")
+      .then(setTop)
+      .catch(() => setTop([]));
+    fetchPreferences()
+      .then((p) => setAreas(p?.areas ?? []))
+      .catch(() => setAreas([]));
+  }, []);
+
+  const first = (profile.full_name ?? "").trim().split(" ")[0];
+  const where = areas.length ? new Intl.ListFormat("en", { type: "conjunction" }).format(areas.slice(0, 2)) : city?.name ?? "your city";
+  const total = top?.[0]?.total ?? top?.length ?? 0;
+  const best = top?.[0];
+
   return (
     <main className="flex flex-1 items-center justify-center bg-gradient-sunrise px-5 py-12">
-      <div className="flex w-full max-w-[480px] flex-col items-center gap-6 rounded-card bg-bg p-8 text-center shadow-e2">
-        <span className="flex size-16 items-center justify-center rounded-full bg-success-bg text-success">
-          <Icon name="check" size={32} />
+      <div className="flex w-full max-w-[560px] flex-col items-center gap-5 rounded-card bg-bg p-8 text-center shadow-e3 md:p-12">
+        <span className="inline-flex items-center gap-2 rounded-field bg-success-bg px-3.5 py-2 text-label-s font-semibold text-success">
+          <Icon name="check" size={16} /> Profile saved. You&apos;re live!
         </span>
-        <div className="flex flex-col gap-2">
-          <h1 className="text-h2 font-extrabold text-ink">Your profile is live!</h1>
-          <p className="text-body-m text-muted">
-            People moving to {city?.name ?? "your city"} can now find you. Say hi to someone you like; when they say hi
-            back, a private chat opens.
-          </p>
+        <div className="flex items-center">
+          {[...(top ?? []).slice(0, 2), null, ...(top ?? []).slice(2, 4)].map((r, i) =>
+            r === null ? (
+              <span key="me" className="-mx-1 z-10 rounded-full ring-2 ring-bg">
+                <Avatar name={profile.full_name} path={profile.photo_paths?.[0]} size={56} />
+              </span>
+            ) : (
+              <span key={r.id} className={`rounded-full ring-2 ring-bg ${i < 2 ? "-mr-2" : "-ml-2"}`}>
+                <Avatar name={r.full_name} path={r.photo_path} size={44} />
+              </span>
+            ),
+          )}
         </div>
-        <div className="flex w-full items-center gap-3 rounded-field bg-surface p-4 text-left">
-          <Avatar name={profile.full_name} path={profile.photo_paths?.[0]} size={56} />
-          <div className="flex min-w-0 flex-col gap-1">
-            <span className="text-h4 font-bold text-ink">
-              {profile.full_name}
-              {profile.age ? `, ${profile.age}` : ""}
-            </span>
-            <span className="flex flex-wrap gap-1.5">
-              {profile.occupation ? <Tag>{profile.occupation}</Tag> : null}
-              {city ? <Tag>{city.name}</Tag> : null}
-            </span>
-          </div>
-        </div>
-        <div className="flex w-full flex-col gap-3">
-          <ButtonLink href="/roommates" full>
-            Discover roommates
-          </ButtonLink>
-          <ButtonLink href={city ? `/rooms/${city.slug}` : "/rooms"} variant="secondary" full>
-            Say hello in the {city?.name ?? "city"} room
-          </ButtonLink>
-          <Link href="/profile/1" className="text-label-m font-semibold text-teal hover:underline">
-            Edit my profile
-          </Link>
-        </div>
+        <h1 className="text-h2 font-bold text-ink">You&apos;re live{first ? `, ${first}` : ""}!</h1>
+        <p className="max-w-sm text-body-m text-muted">
+          {top === null
+            ? " "
+            : total
+              ? `${total} ${total === 1 ? "person" : "people"} in ${where} match your lifestyle.${best ? ` ${best.full_name?.split(" ")[0]} is a ${best.score}% match.` : ""}`
+              : `People moving to ${city?.name ?? "your city"} can now find you. We'll show you matches as they join.`}
+        </p>
+        <ButtonLink href="/roommates" full>
+          Start discovering <Icon name="arrow" size={18} />
+        </ButtonLink>
+        <Link href="/profile/1" className="text-label-m font-semibold text-teal hover:underline">
+          Edit my profile
+        </Link>
       </div>
     </main>
   );

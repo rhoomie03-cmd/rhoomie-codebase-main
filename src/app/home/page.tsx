@@ -9,8 +9,11 @@ import {
   fetchLifestyle,
   fetchMatches,
   fetchPreferences,
+  fetchWelcomeStats,
   nextProfileStep,
+  type WelcomeStats,
 } from "@/lib/roommates";
+import { Avatar } from "@/components/roommates/ui";
 import { track } from "@/lib/analytics";
 
 // The choice after login: two ways to use Rhoomie.
@@ -21,6 +24,7 @@ export default function HomePage() {
   const city = cities.find((c) => c.slug === profile.city_slug);
   const [step, setStep] = useState<ReturnType<typeof nextProfileStep> | null>(null);
   const [matches, setMatches] = useState<number | null>(null);
+  const [stats, setStats] = useState<WelcomeStats | null>(null);
 
   useEffect(() => {
     track("home_viewed");
@@ -31,6 +35,15 @@ export default function HomePage() {
       .then((m) => setMatches(m.length))
       .catch(() => setMatches(null));
   }, [profile]);
+
+  // Figma "Welcome back": what changed since the last visit (live profiles only).
+  const live = profile.is_live;
+  useEffect(() => {
+    if (!live) return;
+    fetchWelcomeStats()
+      .then(setStats)
+      .catch(() => setStats(null));
+  }, [live]);
 
   const first = (profile.full_name ?? "").trim().split(" ")[0];
   const roommateCta =
@@ -45,12 +58,15 @@ export default function HomePage() {
   return (
     <main className="flex flex-1 flex-col bg-gradient-mist px-5 py-10 md:px-10 md:py-16 xl:px-20">
       <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-8">
+        {stats && stats.since ? (
+          <WelcomeBack name={first} photo={profile.photo_paths?.[0]} fullName={profile.full_name} stats={stats} />
+        ) : null}
         <div className="flex flex-col gap-2">
           <p className="text-overline font-semibold uppercase tracking-wider text-teal">
             {city ? `Moving to ${city.name}` : "Welcome"}
           </p>
-          <h1 className="text-h2 font-extrabold text-ink md:text-display-m">
-            {first ? `Hi ${first}, what would you like to do?` : "What would you like to do?"}
+          <h1 className={`font-extrabold text-ink ${stats?.since ? "text-h2" : "text-h2 md:text-display-m"}`}>
+            {first && !stats?.since ? `Hi ${first}, what would you like to do?` : "What would you like to do?"}
           </h1>
           <p className="text-body-l text-muted">You can switch between these any time from the top bar.</p>
         </div>
@@ -148,4 +164,57 @@ function PathCard({
       </div>
     </section>
   );
+}
+
+function WelcomeBack({
+  name,
+  fullName,
+  photo,
+  stats,
+}: {
+  name: string;
+  fullName: string | null;
+  photo: string | undefined;
+  stats: WelcomeStats;
+}) {
+  const when = sinceLabel(stats.since);
+  const tiles: { icon: IconName; n: number; label: string; href: string }[] = [
+    { icon: "heart", n: stats.new_matches, label: stats.new_matches === 1 ? "new match" : "new matches", href: "/matches" },
+    {
+      icon: "chat",
+      n: stats.unread,
+      label: `unread ${stats.unread === 1 ? "message" : "messages"}${stats.unread_from ? ` from ${stats.unread_from.split(" ")[0]}` : ""}`,
+      href: "/messages",
+    },
+    { icon: "sparkle", n: stats.new_people, label: "new people near you", href: "/roommates" },
+  ];
+  return (
+    <section className="flex flex-col items-center gap-5 rounded-card bg-bg p-6 text-center shadow-e2 md:p-8">
+      <span className="rounded-full ring-2 ring-marigold ring-offset-2">
+        <Avatar name={fullName} path={photo} size={56} />
+      </span>
+      <div className="flex flex-col gap-1">
+        <h2 className="text-h2 font-bold text-ink">Welcome back{name ? `, ${name}` : ""}</h2>
+        <p className="text-body-m text-muted">Here&apos;s what happened since {when}.</p>
+      </div>
+      <div className="grid w-full max-w-[560px] grid-cols-3 gap-3">
+        {tiles.map((t) => (
+          <Link key={t.label} href={t.href} className="flex flex-col items-start gap-1 rounded-field bg-mist p-4 text-left hover:bg-line">
+            <Icon name={t.icon} size={18} className="text-teal" />
+            <span className="text-h2 font-bold text-teal-deep">{t.n}</span>
+            <span className="text-label-s text-ink">{t.label}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function sinceLabel(iso: string | null) {
+  if (!iso) return "your last visit";
+  const since = new Date(iso);
+  const days = (Date.now() - since.getTime()) / 86400000;
+  if (days < 1) return "earlier today";
+  if (days < 7) return since.toLocaleDateString("en-IN", { weekday: "long" });
+  return since.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 }

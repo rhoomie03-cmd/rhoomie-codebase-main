@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useMember } from "@/components/app/MemberShell";
 import { useMatches } from "@/components/roommates/MessagesFrame";
-import { Avatar, MatchPill } from "@/components/roommates/ui";
+import { Avatar } from "@/components/roommates/ui";
 import { ConfirmDialog, ReportUserDialog } from "@/components/roommates/Dialogs";
 import { Spinner } from "@/components/Button";
 import { Alert, useToast } from "@/components/Alert";
@@ -14,7 +14,13 @@ import { getSupabase } from "@/lib/supabase/client";
 import { formatTime } from "@/lib/rooms";
 import { safeCall } from "@/lib/safe";
 import { track } from "@/lib/analytics";
-import { DM_PAGE, fetchDirectMessages, type DirectMessage } from "@/lib/roommates";
+import { DM_PAGE, fetchDirectMessages, markRead, type DirectMessage } from "@/lib/roommates";
+
+const QUICK = [
+  { label: "Propose a visit", text: "Would you like to visit the flat together this weekend? Saturday morning works for me." },
+  { label: "Share my schedule", text: "My usual week: I'm up early, work from office most days and I'm usually home by 7 pm." },
+  { label: "Ask about rent split", text: "How would we split rent, deposit and bills like electricity and wifi?" },
+];
 
 // Figma "1:1 Chat" between two matched members. Live updates, phone numbers
 // hidden by the database, report and block from the header.
@@ -44,6 +50,7 @@ export default function DirectChatPage() {
         if (!alive) return;
         setMessages(rows);
         setHasOlder(rows.length === DM_PAGE);
+        markRead(id).then(reload);
       })
       .catch((e) => toast(e.message, "error"));
     const supabase = getSupabase();
@@ -56,6 +63,7 @@ export default function DirectChatPage() {
           const m = payload.new as DirectMessage;
           if (m.hidden) return;
           setMessages((list) => (list && !list.some((x) => x.id === m.id) ? [...list, m] : list));
+          if (m.sender_id !== me) markRead(id);
         },
       )
       .subscribe();
@@ -139,10 +147,14 @@ export default function DirectChatPage() {
           <Avatar name={name} path={match?.other_photo} size={44} />
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="truncate text-h4 font-bold text-ink">{name}</span>
-            <span className="text-body-s text-muted">View profile</span>
+            <span className="text-body-s text-success">{match?.score != null ? `${match.score}% match` : "Matched"}</span>
           </span>
         </Link>
-        {match?.score != null ? <MatchPill score={match.score} /> : null}
+        {match ? (
+          <Link href={`/roommates/${match.other_id}`} aria-label={`${first}'s profile`} title="View profile" className="rounded-full p-1.5 text-ink hover:bg-surface">
+            <Icon name="user" size={22} />
+          </Link>
+        ) : null}
         <div className="relative">
           <button
             type="button"
@@ -194,8 +206,10 @@ export default function DirectChatPage() {
         ) : messages.length === 0 ? (
           <p className="self-center py-6 text-body-s text-muted">Say hello to {first}!</p>
         ) : (
-          messages.map((m) => {
+          messages.map((m, i) => {
             const mine = m.sender_id === me;
+            const lastMine = mine && !messages.slice(i + 1).some((x) => x.sender_id === me);
+            const seen = lastMine && match?.other_read_at && match.other_read_at >= m.created_at;
             return (
               <div key={m.id} className={`flex w-full flex-col gap-1 ${mine ? "items-end" : "items-start"}`}>
                 <div
@@ -206,13 +220,28 @@ export default function DirectChatPage() {
                 >
                   {m.body}
                 </div>
-                <span className="px-1 text-label-s font-semibold text-muted">{formatTime(m.created_at)}</span>
+                <span className="px-1 text-label-s font-semibold text-muted">
+                  {formatTime(m.created_at)}
+                  {seen ? " · Seen" : ""}
+                </span>
               </div>
             );
           })
         )}
       </div>
 
+      <div className="flex shrink-0 gap-2 overflow-x-auto px-4 pb-3 md:px-7">
+        {QUICK.map((q) => (
+          <button
+            key={q.label}
+            type="button"
+            onClick={() => setDraft(q.text)}
+            className="shrink-0 rounded-full border border-line-strong bg-bg px-3.5 py-2 text-label-s font-semibold text-ink hover:border-teal"
+          >
+            {q.label}
+          </button>
+        ))}
+      </div>
       <form onSubmit={send} className="flex shrink-0 items-center gap-2.5 border-t border-line bg-bg px-4 pb-4 pt-3 md:px-7">
         <label htmlFor="dm-composer" className="sr-only">Message {first}</label>
         <input

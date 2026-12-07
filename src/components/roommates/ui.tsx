@@ -41,11 +41,13 @@ export function Chip({
   onClick,
   children,
   role = "checkbox",
+  small = false,
 }: {
   on: boolean;
   onClick: () => void;
   children: React.ReactNode;
   role?: "radio" | "checkbox";
+  small?: boolean;
 }) {
   return (
     <button
@@ -54,7 +56,8 @@ export function Chip({
       aria-checked={on}
       onClick={onClick}
       className={[
-        "inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-label-m font-semibold transition-colors",
+        "inline-flex items-center gap-1.5 rounded-full font-semibold transition-colors",
+        small ? "px-3 py-1.5 text-label-s" : "px-4 py-2.5 text-label-m",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal",
         on ? "bg-teal text-on-dark" : "border border-line-strong bg-bg text-ink hover:border-teal",
       ].join(" ")}
@@ -67,22 +70,25 @@ export function Chip({
 
 const STEP_NAMES = ["Basics", "Lifestyle", "Budget & area", "Photos & bio"];
 
+// Figma stepper: numbered circles joined by lines; done = teal check, current = marigold.
 export function Stepper({ step }: { step: number }) {
   return (
-    <ol className="flex w-full items-center gap-2" aria-label={`Step ${step} of 4`}>
+    <ol className="flex items-center justify-center gap-2 sm:gap-3" aria-label={`Step ${step} of 4`}>
       {STEP_NAMES.map((name, i) => {
         const n = i + 1;
         const state = n < step ? "done" : n === step ? "current" : "todo";
         return (
-          <li key={name} className="flex flex-1 flex-col gap-1.5" aria-current={state === "current" ? "step" : undefined}>
+          <li key={name} className="flex items-center gap-2 sm:gap-3" aria-current={state === "current" ? "step" : undefined}>
+            {i > 0 ? <span className={`h-px w-4 sm:w-8 ${n <= step ? "bg-teal" : "bg-line-strong"}`} aria-hidden="true" /> : null}
             <span
-              className={`h-1.5 rounded-full ${state === "todo" ? "bg-line" : state === "done" ? "bg-teal" : "bg-marigold"}`}
-            />
-            <span
-              className={`hidden text-label-s font-semibold sm:block ${state === "todo" ? "text-muted" : "text-ink"}`}
+              className={[
+                "flex size-6 shrink-0 items-center justify-center rounded-full text-label-s font-semibold",
+                state === "done" ? "bg-teal text-on-dark" : state === "current" ? "bg-marigold text-on-cta" : "border border-line-strong text-muted",
+              ].join(" ")}
             >
-              {n}. {name}
+              {state === "done" ? <Icon name="check" size={14} /> : n}
             </span>
+            <span className={`hidden text-label-m md:inline ${state === "todo" ? "text-muted" : "font-semibold text-ink"}`}>{name}</span>
           </li>
         );
       })}
@@ -90,18 +96,32 @@ export function Stepper({ step }: { step: number }) {
   );
 }
 
-export function MatchPill({ score, size = "md" }: { score: number; size?: "md" | "lg" }) {
-  const tone = score >= 75 ? "bg-success-bg text-success" : score >= 50 ? "bg-marigold-soft text-warning" : "bg-surface text-muted";
+// Figma "Match pill": marigold with a sparkle.
+export function MatchPill({ score, size = "md", suffix = "match" }: { score: number; size?: "md" | "lg"; suffix?: string }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 self-start rounded-full font-bold ${tone} ${
-        size === "lg" ? "px-3.5 py-1.5 text-label-m" : "px-2.5 py-1 text-label-s"
+      className={`inline-flex shrink-0 items-center gap-1 self-start rounded-full bg-marigold font-semibold text-on-cta ${
+        size === "lg" ? "px-3 py-1 text-label-s" : "px-2.5 py-1 text-overline"
       }`}
       title="Match score: lifestyle, budget, area and move-in date"
     >
-      <Icon name="sparkle" size={size === "lg" ? 16 : 14} />
-      {score}% match
+      <Icon name="sparkle" size={size === "lg" ? 14 : 12} />
+      {score}% {suffix}
     </span>
+  );
+}
+
+export function HeartButton({ saved, onToggle, label }: { saved: boolean; onToggle: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={saved}
+      aria-label={saved ? `Unsave ${label}` : `Save ${label}`}
+      className="flex size-8 items-center justify-center rounded-full bg-bg text-teal shadow-e1 transition-colors hover:bg-mist"
+    >
+      <Icon name="heart" size={18} className={saved ? "[&_path]:fill-teal" : ""} />
+    </button>
   );
 }
 
