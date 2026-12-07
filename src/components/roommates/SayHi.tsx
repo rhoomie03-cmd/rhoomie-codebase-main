@@ -168,7 +168,7 @@ function MatchDialog({
           </span>
         </div>
         <span className="flex size-12 items-center justify-center rounded-full bg-marigold text-on-cta">
-          <Icon name="heart" size={22} />
+          <Icon name="handshake" size={22} />
         </span>
         <h2 id="match-title" className="text-h2 font-bold text-on-dark">
           You and {first} both said hi
