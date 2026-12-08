@@ -7,7 +7,7 @@ import { Alert } from "@/components/Alert";
 
 export default function CityRoomPage() {
   const { city } = useParams<{ city: string }>();
-  const { cities } = useRooms();
+  const { cities, subRooms } = useRooms();
   const room = cities.find((c) => c.slug === city);
   if (!room) {
     return (
@@ -16,5 +16,5 @@ export default function CityRoomPage() {
       </div>
     );
   }
-  return <ChatRoom key={room.slug} city={room} />;
+  return <ChatRoom key={room.slug} city={room} grouped={!!subRooms[room.slug]?.length} />;
 }

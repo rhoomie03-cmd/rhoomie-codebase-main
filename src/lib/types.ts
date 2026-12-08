@@ -5,6 +5,14 @@ export type City = {
   sort_order: number;
 };
 
+/** A smaller chatroom inside a city (e.g. "Gachibowli & HITEC City" in Hyderabad). */
+export type SubRoom = {
+  city_slug: string;
+  slug: string;
+  name: string;
+  sort_order: number;
+};
+
 export type Profile = {
   id: string;
   full_name: string | null;
@@ -14,6 +22,8 @@ export type Profile = {
 export type ChatMessage = {
   id: number;
   city_slug: string;
+  /** "general" is the city-wide room. Missing until the sub-rooms SQL has been run. */
+  room?: string;
   user_id: string;
   sender_name: string;
   body: string;
