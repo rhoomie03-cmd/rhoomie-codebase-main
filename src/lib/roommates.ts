@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { getSupabase } from "./supabase/client";
 
 // "Find a roommate" path: profile steps, Discover, matches and 1:1 chat.
@@ -275,9 +276,64 @@ export async function fetchDirectMessages(matchId: number, before?: string): Pro
   return ((data ?? []) as DirectMessage[]).reverse();
 }
 
-export function photoUrl(path: string | null | undefined): string | null {
+// Profile photos are private: only logged-in members who are allowed to see that
+// profile can open them (see supabase/migrations/20261209120000_private_profiles.sql).
+// The browser gets short-lived signed links, fetched in batches and cached.
+const PHOTO_LINK_SECONDS = 60 * 60;
+const photoLinks = new Map<string, { url: string | null; expires: number }>();
+let queued: Map<string, ((url: string | null) => void)[]> | null = null;
+
+function cachedPhotoUrl(path: string): string | null | undefined {
+  const hit = photoLinks.get(path);
+  // Reuse a link while it still has at least 10 minutes left.
+  return hit && hit.expires - Date.now() > 10 * 60 * 1000 ? hit.url : undefined;
+}
+
+async function signQueued() {
+  const batch = queued!;
+  queued = null;
+  const paths = [...batch.keys()];
+  const { data } = await getSupabase()
+    .storage.from("profile-photos")
+    .createSignedUrls(paths, PHOTO_LINK_SECONDS)
+    .catch(() => ({ data: null }));
+  const expires = Date.now() + PHOTO_LINK_SECONDS * 1000;
+  for (const path of paths) {
+    const url = data?.find((d) => d.path === path)?.signedUrl ?? null;
+    if (url) photoLinks.set(path, { url, expires });
+    for (const done of batch.get(path)!) done(url);
+  }
+}
+
+export function signedPhotoUrl(path: string): Promise<string | null> {
+  const hit = cachedPhotoUrl(path);
+  if (hit !== undefined) return Promise.resolve(hit);
+  return new Promise((resolve) => {
+    if (!queued) {
+      queued = new Map();
+      setTimeout(signQueued, 0);
+    }
+    queued.set(path, [...(queued.get(path) ?? []), resolve]);
+  });
+}
+
+/** A viewable link for a profile photo, or null while loading / if not allowed. */
+export function usePhotoUrl(path: string | null | undefined): string | null {
+  const [state, setState] = useState<{ path: string; url: string | null } | null>(null);
+  useEffect(() => {
+    if (!path || cachedPhotoUrl(path) !== undefined) return;
+    let live = true;
+    signedPhotoUrl(path).then((url) => {
+      if (live) setState({ path, url });
+    });
+    return () => {
+      live = false;
+    };
+  }, [path]);
   if (!path) return null;
-  return getSupabase().storage.from("profile-photos").getPublicUrl(path).data.publicUrl;
+  const hit = cachedPhotoUrl(path);
+  if (hit !== undefined) return hit;
+  return state?.path === path ? state.url : null;
 }
 
 /** Shrinks a photo in the browser to roughly 150 KB (max 1080 px) before upload. */
@@ -308,6 +364,22 @@ export async function uploadPhoto(userId: string, file: File): Promise<string> {
 
 export async function removePhoto(path: string) {
   await getSupabase().storage.from("profile-photos").remove([path]);
+}
+
+/**
+ * Deletes the account and everything in it: photos first (files can only be
+ * removed through Storage), then the database rows and the login itself.
+ */
+export async function deleteMyAccount(userId: string) {
+  const sb = getSupabase();
+  const { data: files } = await sb.storage.from("profile-photos").list(userId, { limit: 100 });
+  if (files?.length) {
+    const { error } = await sb.storage.from("profile-photos").remove(files.map((f) => `${userId}/${f.name}`));
+    if (error) throw error;
+  }
+  const { error } = await sb.rpc("delete_my_account");
+  if (error) throw error;
+  await sb.auth.signOut({ scope: "local" }).catch(() => {});
 }
 
 // Labels shared by the profile steps, cards and filters.
