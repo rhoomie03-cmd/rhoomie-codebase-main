@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useMember } from "@/components/app/MemberShell";
 import { Button, Spinner } from "@/components/Button";
-import { Alert, useToast } from "@/components/Alert";
+import { useToast } from "@/components/Alert";
 import { Icon } from "@/components/Icon";
 import { Avatar, Chip, HeartButton, MatchPill, Tag } from "@/components/roommates/ui";
 import { SayHiButton } from "@/components/roommates/SayHi";
@@ -21,6 +21,8 @@ import {
   type RoommateCard,
   type SortBy,
 } from "@/lib/roommates";
+import { friendly } from "@/lib/safe";
+import { LoadError } from "@/components/LoadError";
 
 const SORTS: { value: SortBy; label: string }[] = [
   { value: "match", label: "Best match" },
@@ -60,7 +62,7 @@ export default function DiscoverPage() {
         setMore(r.length === 30);
         setError(null);
       })
-      .catch((e) => alive && setError(e instanceof Error ? e.message : "Couldn't load roommates."));
+      .catch((e) => alive && setError(e instanceof Error ? friendly(e.message) : "Couldn't load roommates."));
     return () => {
       alive = false;
     };
@@ -143,7 +145,7 @@ export default function DiscoverPage() {
             </div>
           ) : null}
 
-          {error ? <Alert tone="error">{error}</Alert> : null}
+          {error ? <LoadError error={error} /> : null}
 
           {rows === null && !error ? (
             <div className="flex justify-center p-10 text-teal">

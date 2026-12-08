@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, useToast } from "@/components/Alert";
 import { Spinner } from "@/components/Button";
 import { fetchStats, setCityActive, type CityStat } from "@/lib/admin";
+import { friendly } from "@/lib/safe";
 
 // Switch each city's chatroom on or off.
 export default function AdminCities() {
@@ -15,7 +16,7 @@ export default function AdminCities() {
   const load = useCallback(() => {
     fetchStats()
       .then((s) => setCities(s.cities))
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(friendly(e.message)));
   }, []);
 
   useEffect(load, [load]);
@@ -35,7 +36,7 @@ export default function AdminCities() {
       toast(`${c.name} is now ${next ? "on" : "off"}.`, "success");
       load();
     } catch (e) {
-      toast((e as Error).message, "error");
+      toast(friendly((e as Error).message), "error");
     } finally {
       setBusy(null);
     }

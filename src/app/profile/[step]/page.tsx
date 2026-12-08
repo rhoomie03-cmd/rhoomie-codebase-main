@@ -9,7 +9,7 @@ import { Alert, useToast } from "@/components/Alert";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, Chip, ChipGroup, Stepper } from "@/components/roommates/ui";
 import { getSupabase } from "@/lib/supabase/client";
-import { safeCall } from "@/lib/safe";
+import { friendly, safeCall } from "@/lib/safe";
 import { track } from "@/lib/analytics";
 import {
   CITY_AREAS,
@@ -156,7 +156,7 @@ function Basics() {
       if (old) removePhoto(old);
       setPhotos(next);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't upload that photo.");
+      setError(e instanceof Error ? friendly(e.message) : "Couldn't upload that photo.");
     }
     setUploading(false);
     if (file.current) file.current.value = "";
@@ -289,7 +289,7 @@ function LifestyleStep() {
   useEffect(() => {
     fetchLifestyle()
       .then((l) => setAnswers(l ?? {}))
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(friendly(e.message)));
   }, []);
 
   if (!answers) return error ? <Alert tone="error">{error}</Alert> : <Loading />;
@@ -345,11 +345,6 @@ function BudgetStep() {
   const [custom, setCustom] = useState("");
   const [moveIn, setMoveIn] = useState("");
   const [bhk, setBhk] = useState(profile.place_bhk ?? "");
-  const [rent, setRent] = useState(profile.place_rent?.toString() ?? "");
-  const [furnished, setFurnished] = useState<"yes" | "no" | null>(
-    profile.place_furnished == null ? null : profile.place_furnished ? "yes" : "no",
-  );
-  const [available, setAvailable] = useState(profile.place_available ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const offering = profile.looking_for === "roommate";
@@ -366,7 +361,7 @@ function BudgetStep() {
         }
         setLoaded(true);
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(friendly(e.message)));
   }, []);
 
   if (!loaded) return error ? <Alert tone="error">{error}</Alert> : <Loading />;
@@ -384,8 +379,6 @@ function BudgetStep() {
   async function save(e: FormEvent) {
     e.preventDefault();
     if (!areas.length) return setError("Pick at least one neighbourhood.");
-    const rentN = Number(rent);
-    if (offering && rent && (rentN < 1000 || rentN > 500000)) return setError("Enter the rent for each person, between ₹1,000 and ₹5,00,000.");
     setBusy(true);
     const sb = getSupabase();
     const prefs = await safeCall(() =>
@@ -413,9 +406,10 @@ function BudgetStep() {
               ...(offering
                 ? {
                     place_bhk: bhk || null,
-                    place_rent: rent ? rentN : null,
-                    place_furnished: furnished == null ? null : furnished === "yes",
-                    place_available: available || null,
+                    // Rent, furnishing and "available from" were taken off this form.
+                    place_rent: null,
+                    place_furnished: null,
+                    place_available: null,
                   }
                 : {}),
             })
@@ -523,30 +517,6 @@ function BudgetStep() {
               value={bhk}
               onChange={setBhk}
             />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Rent for each person (₹)" htmlFor="f-rent">
-                <input
-                  id="f-rent"
-                  className={inputCls}
-                  inputMode="numeric"
-                  placeholder="16500"
-                  value={rent}
-                  onChange={(e) => setRent(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                />
-              </Field>
-              <Field label="Available from" icon="calendar" htmlFor="f-avail">
-                <input id="f-avail" type="date" className={inputCls} value={available} onChange={(e) => setAvailable(e.target.value)} />
-              </Field>
-            </div>
-            <ChipGroup<"yes" | "no">
-              label="Furnishing"
-              options={[
-                { value: "yes", label: "Furnished" },
-                { value: "no", label: "Unfurnished" },
-              ]}
-              value={furnished}
-              onChange={setFurnished}
-            />
           </div>
         ) : null}
 
@@ -590,7 +560,7 @@ function PhotosStep() {
         added.push(await uploadPhoto(session.user.id, f));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't upload that photo.");
+      setError(e instanceof Error ? friendly(e.message) : "Couldn't upload that photo.");
     }
     setPhotos((p) => [...p, ...added].slice(0, 4));
     setUploading(false);

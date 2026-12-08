@@ -17,8 +17,9 @@ import {
   fetchReasons,
   fetchRoommate,
   formatBudget,
-  formatRent,
+  formatMoveIn,
   photoUrl,
+  reasonLabel,
   setSaved,
   type MatchReason,
   type RoommateDetail,
@@ -71,9 +72,9 @@ export default function RoommateProfilePage() {
   const photos = r.photo_paths ?? [];
   const current = photoUrl(photos[photo]);
   const first = r.full_name?.split(" ")[0] ?? "them";
-  const moving = r.move_in ? `Moving in ${new Date(r.move_in).toLocaleDateString("en-IN", { month: "long" })}` : null;
+  const moving = r.move_in ? `Moving in ${formatMoveIn(r.move_in)}` : null;
   const tags = [...r.tags, ...(r.interests ?? [])];
-  const offering = r.looking_for === "roommate" && (r.place_bhk || r.place_rent);
+  const offering = r.looking_for === "roommate" && !!r.place_bhk;
 
   async function toggleSave() {
     if (!r) return;
@@ -188,7 +189,7 @@ export default function RoommateProfilePage() {
                   <div key={x.topic} className="flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-label-m font-semibold text-ink">{x.topic}</span>
-                      <span className={`text-label-s font-semibold ${x.good ? "text-success" : "text-warning"}`}>{x.note}</span>
+                      <span className={`text-label-s font-semibold ${x.good ? "text-success" : "text-warning"}`}>{reasonLabel(x)}</span>
                     </div>
                     <div className="h-1.5 rounded-full bg-surface">
                       <div className="h-1.5 rounded-full bg-teal" style={{ width: `${Math.max(x.fit, 4)}%` }} />
@@ -215,18 +216,7 @@ export default function RoommateProfilePage() {
             {offering ? (
               <section className="flex flex-col gap-3 rounded-card bg-bg p-6 shadow-e1">
                 <h2 className="text-h4 font-bold text-ink">{pronoun(r.gender)} place</h2>
-                <p className="text-body-m text-muted">
-                  {[
-                    r.place_bhk,
-                    r.place_rent ? `${formatRent(r.place_rent)} a month each` : null,
-                    r.place_furnished == null ? null : r.place_furnished ? "Furnished" : "Unfurnished",
-                    r.place_available
-                      ? `Available ${new Date(r.place_available).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
+                <p className="text-body-m text-muted">{r.place_bhk}</p>
                 <div className="flex h-36 items-center justify-center rounded-field bg-mist">
                   <span className="flex size-24 items-center justify-center rounded-full bg-teal/20 text-teal">
                     <Icon name="pin" size={24} />

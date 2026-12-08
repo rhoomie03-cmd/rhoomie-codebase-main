@@ -7,7 +7,7 @@ import Link from "next/link";
 import { AppHeader } from "@/components/rooms/AppHeader";
 import { Logo } from "@/components/Logo";
 import { Spinner } from "@/components/Button";
-import { Alert } from "@/components/Alert";
+import { LoadError } from "@/components/LoadError";
 import { fetchActiveCities } from "@/lib/rooms";
 import { fetchFullProfile, type MyProfile } from "@/lib/roommates";
 import { useSession } from "@/lib/useSession";
@@ -80,13 +80,7 @@ export function MemberShell({
     };
   }, [session, router]);
 
-  if (error) {
-    return (
-      <div className="m-auto max-w-md p-6">
-        <Alert tone="error">{error}</Alert>
-      </div>
-    );
-  }
+  if (error) return <LoadError error={error} />;
   if (!session || !profile) {
     return (
       <div className="m-auto p-10 text-teal">
