@@ -60,6 +60,17 @@ export default function SignUpPage() {
     <AuthShell>
       <AuthHeading title="Create your account" subtitle="Free forever. Takes about two minutes." />
       <GoogleButton />
+      <p className="-mt-2 text-center text-body-s text-muted">
+        By continuing with Google you agree to the{" "}
+        <Link href="/terms" target="_blank" className="font-semibold text-teal hover:underline">
+          Terms
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" target="_blank" className="font-semibold text-teal hover:underline">
+          Privacy Policy
+        </Link>
+        , and confirm you&apos;re 18 or older.
+      </p>
       <OrDivider />
       <form className="flex flex-col gap-5" onSubmit={onSubmit} noValidate>
         {formError ? <Alert tone="error">{formError}</Alert> : null}
@@ -96,7 +107,15 @@ export default function SignUpPage() {
         />
         <div className="flex flex-col gap-1.5">
           <Checkbox checked={agreed} onChange={setAgreed}>
-            I agree to the Terms and Privacy Policy, and I&apos;m 18 or older.
+            I agree to the{" "}
+            <Link href="/terms" target="_blank" className="font-semibold text-teal hover:underline">
+              Terms
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" target="_blank" className="font-semibold text-teal hover:underline">
+              Privacy Policy
+            </Link>
+            , and I&apos;m 18 or older.
           </Checkbox>
           {errors.terms ? <p className="text-body-s text-error">{errors.terms}</p> : null}
         </div>

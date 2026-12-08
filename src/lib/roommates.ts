@@ -246,15 +246,8 @@ export async function setSaved(id: string, save: boolean): Promise<boolean> {
   return save;
 }
 
-/** Popular neighbourhoods per city, shown as chips in step 3 and on Discover. */
-export const CITY_AREAS: Record<string, string[]> = {
-  bangalore: ["Koramangala", "HSR Layout", "Indiranagar", "BTM Layout", "Jayanagar", "Whitefield", "Bellandur", "Marathahalli"],
-  hyderabad: ["Gachibowli", "Madhapur", "Hitech City", "Kondapur", "Banjara Hills", "Jubilee Hills", "Kukatpally"],
-  pune: ["Koregaon Park", "Viman Nagar", "Baner", "Hinjewadi", "Kharadi", "Aundh", "Wakad"],
-  "delhi-ncr": ["Gurugram Sector 43", "DLF Phase 3", "Hauz Khas", "Saket", "Noida Sector 62", "Lajpat Nagar", "Indirapuram"],
-  mumbai: ["Andheri West", "Bandra West", "Powai", "Lower Parel", "Goregaon", "Malad"],
-  chennai: ["Adyar", "Velachery", "OMR", "T. Nagar", "Anna Nagar", "Nungambakkam"],
-};
+/** Neighbourhood suggestions per city now live in ./areas (kept exported here for old imports). */
+export { CITY_AREAS } from "./areas";
 
 export function formatRent(n: number | null | undefined) {
   if (n == null) return null;

@@ -13,7 +13,6 @@ import { getSupabase } from "@/lib/supabase/client";
 import { friendly, safeCall } from "@/lib/safe";
 import { track } from "@/lib/analytics";
 import {
-  CITY_AREAS,
   deleteMyAccount,
   fetchLifestyle,
   fetchPreferences,
@@ -24,6 +23,7 @@ import {
   type Lifestyle,
   type MyProfile,
 } from "@/lib/roommates";
+import { canonicalArea, cityAreas, POPULAR_COUNT, searchAreas } from "@/lib/areas";
 
 // Figma "Profile 1 · Basics", "Profile 2 · Lifestyle", "Profile 3 · Budget & area",
 // "Profile 4 · Photos & bio". Each step saves on its own, so people can stop
@@ -378,13 +378,12 @@ function BudgetStep() {
   const [lo, setLo] = useState(12000);
   const [hi, setHi] = useState(18000);
   const [areas, setAreas] = useState<string[]>([]);
-  const [custom, setCustom] = useState("");
   const [moveIn, setMoveIn] = useState("");
   const [bhk, setBhk] = useState(profile.place_bhk ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const offering = profile.looking_for === "roommate";
-  const preset = CITY_AREAS[profile.city_slug ?? ""] ?? [];
+  const cityName = CITY_NAMES[profile.city_slug ?? ""] ?? "your city";
 
   useEffect(() => {
     fetchPreferences()
@@ -401,16 +400,6 @@ function BudgetStep() {
   }, []);
 
   if (!loaded) return error ? <Alert tone="error">{error}</Alert> : <Loading />;
-
-  const chips = [...preset, ...areas.filter((a) => !preset.includes(a))];
-  function toggleArea(a: string) {
-    setAreas((list) => (list.includes(a) ? list.filter((x) => x !== a) : list.length < 6 ? [...list, a] : list));
-  }
-  function addCustom() {
-    const a = custom.trim().slice(0, 40);
-    if (a && !areas.some((x) => x.toLowerCase() === a.toLowerCase()) && areas.length < 6) setAreas([...areas, a]);
-    setCustom("");
-  }
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -508,34 +497,7 @@ function BudgetStep() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2.5">
-          <span className="text-label-m font-semibold text-ink">Preferred neighbourhoods</span>
-          <div className="flex flex-wrap gap-2.5">
-            {chips.map((a) => (
-              <Chip key={a} on={areas.includes(a)} onClick={() => toggleArea(a)}>
-                {a}
-              </Chip>
-            ))}
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              value={custom}
-              onChange={(e) => setCustom(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  addCustom();
-                }
-              }}
-              placeholder="Another area"
-              aria-label="Add another neighbourhood"
-              className="w-48 rounded-full border border-line-strong px-4 py-2 text-label-m text-ink outline-none placeholder:text-muted focus:border-teal"
-            />
-            <button type="button" onClick={addCustom} className="flex items-center gap-1 text-label-m font-semibold text-teal">
-              <Icon name="plus" size={16} /> Add
-            </button>
-          </div>
-        </div>
+        <AreaPicker city={profile.city_slug} cityName={cityName} areas={areas} onChange={setAreas} />
 
         <Field label="Move-in date" icon="calendar" htmlFor="f-move">
           <input id="f-move" type="date" className={inputCls} value={moveIn} onChange={(e) => setMoveIn(e.target.value)} />
@@ -563,6 +525,150 @@ function BudgetStep() {
       </div>
       <StepFooter n={3} busy={busy} />
     </form>
+  );
+}
+
+const CITY_NAMES: Record<string, string> = {
+  hyderabad: "Hyderabad",
+  bangalore: "Bangalore",
+  pune: "Pune",
+  "delhi-ncr": "Delhi NCR",
+  mumbai: "Mumbai",
+  chennai: "Chennai",
+};
+const MAX_AREAS = 6;
+
+// "Preferred neighbourhoods": popular areas as chips, a search box that suggests
+// more areas of the person's city as they type, and any other name they want.
+function AreaPicker({
+  city,
+  cityName,
+  areas,
+  onChange,
+}: {
+  city: string | null;
+  cityName: string;
+  areas: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const popular = cityAreas(city).slice(0, POPULAR_COUNT);
+  const chips = [...popular, ...areas.filter((a) => !popular.includes(a))];
+  const full = areas.length >= MAX_AREAS;
+  const typed = query.trim();
+  const matches = searchAreas(city, typed).filter((a) => !areas.includes(a));
+  const exact = typed ? canonicalArea(city, typed) : "";
+  const known = cityAreas(city).includes(exact);
+  // Offer the typed name as-is when it isn't one of the suggestions.
+  const options = typed && !known && !areas.some((a) => a.toLowerCase() === typed.toLowerCase())
+    ? [...matches, `__custom__${typed.slice(0, 40)}`]
+    : matches;
+
+  function add(a: string) {
+    const name = canonicalArea(city, a).slice(0, 40);
+    if (name && !areas.some((x) => x.toLowerCase() === name.toLowerCase()) && !full) onChange([...areas, name]);
+    setQuery("");
+    setActive(0);
+  }
+  function toggle(a: string) {
+    if (areas.includes(a)) onChange(areas.filter((x) => x !== a));
+    else if (!full) onChange([...areas, a]);
+  }
+
+  const listId = "area-suggestions";
+  const showList = open && typed.length > 0 && options.length > 0 && !full;
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-label-m font-semibold text-ink">Preferred neighbourhoods</span>
+        <span className="text-body-s text-muted">
+          {areas.length}/{MAX_AREAS} picked
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-2.5">
+        {chips.map((a) => (
+          <Chip key={a} on={areas.includes(a)} onClick={() => toggle(a)}>
+            {a}
+          </Chip>
+        ))}
+      </div>
+      <div className="relative">
+        <div className="flex items-center gap-2 rounded-field border border-line-strong px-4 focus-within:border-teal">
+          <Icon name="search" size={18} className="shrink-0 text-muted" />
+          <input
+            role="combobox"
+            aria-expanded={showList}
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={showList ? `${listId}-${active}` : undefined}
+            aria-label="Search neighbourhoods"
+            value={query}
+            disabled={full}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActive(0);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setOpen(false)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setActive((i) => Math.min(i + 1, options.length - 1));
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setActive((i) => Math.max(i - 1, 0));
+              } else if (e.key === "Enter") {
+                e.preventDefault();
+                const pick = options[active];
+                if (pick) add(pick.replace(/^__custom__/, ""));
+                else if (typed) add(typed);
+              } else if (e.key === "Escape") {
+                setOpen(false);
+              }
+            }}
+            placeholder={full ? "You've picked 6 areas" : `Search areas in ${cityName}`}
+            className="h-12 w-full bg-transparent text-body-m text-ink outline-none placeholder:text-muted disabled:cursor-not-allowed"
+          />
+        </div>
+        {showList ? (
+          <ul
+            id={listId}
+            role="listbox"
+            className="absolute inset-x-0 top-full z-10 mt-1 max-h-64 overflow-auto rounded-field border border-line bg-bg py-1 shadow-e2"
+          >
+            {options.map((o, i) => {
+              const custom = o.startsWith("__custom__");
+              const label = custom ? o.slice("__custom__".length) : o;
+              return (
+                <li
+                  key={o}
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={i === active}
+                  // mousedown so the pick lands before the input loses focus
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    add(label);
+                  }}
+                  onMouseEnter={() => setActive(i)}
+                  className={`flex cursor-pointer items-center gap-2 px-4 py-2.5 text-body-m text-ink ${i === active ? "bg-mist" : ""}`}
+                >
+                  <Icon name={custom ? "plus" : "pin"} size={16} className="shrink-0 text-muted" />
+                  {custom ? <span>Add &ldquo;{label}&rdquo;</span> : label}
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+      </div>
+      <p className="text-body-s text-muted">
+        Pick up to {MAX_AREAS}. Can&apos;t find yours? Type it and choose &ldquo;Add&rdquo;.
+      </p>
+    </div>
   );
 }
 

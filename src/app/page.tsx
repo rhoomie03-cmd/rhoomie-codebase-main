@@ -7,6 +7,7 @@ import { Logo } from "@/components/Logo";
 import { Icon, type IconName } from "@/components/Icon";
 import { MatchPill, Tag } from "@/components/roommates/ui";
 import { track } from "@/lib/analytics";
+import { LEGAL } from "@/lib/legal";
 
 // Figma "D · Landing" / "T · Landing" (Website Functioning page), with the
 // "Hero video" component from the Design system page: three scenes that
@@ -431,6 +432,7 @@ export default function Home() {
             {[
               { title: "Product", links: [["How it works", "#how"], ["Find roommates", "/roommates"], ["Safety", "#safety"], ["Stories", "#stories"]] },
               { title: "Help", links: [["FAQ", "#faq"], ["Log in", "/login"], ["Sign up", "/signup"]] },
+              { title: "Legal", links: [["Privacy Policy", "/privacy"], ["Terms of Service", "/terms"]] },
             ].map((col) => (
               <div key={col.title} className="flex flex-col gap-3">
                 <p className="text-label-m font-semibold text-on-dark">{col.title}</p>
@@ -444,7 +446,7 @@ export default function Home() {
           </div>
         </div>
         <div className="h-px w-full bg-white/15" />
-        <p className="text-body-s text-on-dark-muted">© 2026 Rhoomie Technologies Pvt. Ltd.</p>
+        <p className="text-body-s text-on-dark-muted">© 2026 {LEGAL.company}</p>
       </footer>
     </div>
   );
