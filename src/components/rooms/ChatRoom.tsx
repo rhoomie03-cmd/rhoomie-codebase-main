@@ -6,16 +6,25 @@ import { Icon } from "@/components/Icon";
 import { Button, Spinner } from "@/components/Button";
 import { useToast } from "@/components/Alert";
 import { getSupabase } from "@/lib/supabase/client";
-import { fetchMessages, formatTime, PAGE_SIZE } from "@/lib/rooms";
+import { fetchMessages, formatTime, GENERAL_ROOM, MESSAGE_COLUMNS, PAGE_SIZE } from "@/lib/rooms";
 import { track } from "@/lib/analytics";
 import { friendly, safeCall } from "@/lib/safe";
-import type { ChatMessage, City } from "@/lib/types";
+import type { ChatMessage, City, SubRoom } from "@/lib/types";
 import { useRooms } from "./RoomsContext";
 
 const MAX_LEN = 1000;
 
-export function ChatRoom({ city }: { city: City }) {
+/**
+ * One chatroom. For a city with rooms inside it (`grouped`), `room` is the room
+ * that's open, or undefined for the city-wide "All of <city>" room.
+ */
+export function ChatRoom({ city, room, grouped = false }: { city: City; room?: SubRoom; grouped?: boolean }) {
   const { session, profile } = useRooms();
+  // Only filter by room in cities that have rooms, so other cities work even
+  // before the sub-rooms SQL is run.
+  const roomKey = grouped ? (room?.slug ?? GENERAL_ROOM) : undefined;
+  const title = room ? room.name : grouped ? `All of ${city.name}` : `${city.name} room`;
+  const shortName = room ? room.name : city.name;
   const toast = useToast();
   const me = session.user.id;
   const canPost = profile.city_slug === city.slug;
@@ -32,24 +41,25 @@ export function ChatRoom({ city }: { city: City }) {
   // First page + live updates
   useEffect(() => {
     let alive = true;
-    fetchMessages(city.slug)
+    fetchMessages(city.slug, undefined, roomKey)
       .then((rows) => {
         if (!alive) return;
         setMessages(rows);
         setHasOlder(rows.length === PAGE_SIZE);
       })
       .catch((e) => toast(friendly(e.message), "error"));
-    track("city_room_opened", { city: city.slug, own_city: canPost });
+    track("city_room_opened", { city: city.slug, room: roomKey ?? GENERAL_ROOM, own_city: canPost });
 
     const supabase = getSupabase();
     const channel = supabase
-      .channel(`room:${city.slug}`)
+      .channel(`room:${city.slug}:${roomKey ?? GENERAL_ROOM}`)
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "chat_messages", filter: `city_slug=eq.${city.slug}` },
         (payload) => {
           const m = payload.new as ChatMessage;
           if (m.hidden) return;
+          if (roomKey && (m.room ?? GENERAL_ROOM) !== roomKey) return;
           setMessages((list) => (list && !list.some((x) => x.id === m.id) ? [...list, m] : list));
         },
       )
@@ -59,7 +69,7 @@ export function ChatRoom({ city }: { city: City }) {
       supabase.removeChannel(channel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [city.slug]);
+  }, [city.slug, roomKey]);
 
   // Keep the view pinned to the newest message unless the reader scrolled up.
   useLayoutEffect(() => {
@@ -73,7 +83,7 @@ export function ChatRoom({ city }: { city: City }) {
     const prevHeight = el?.scrollHeight ?? 0;
     setLoadingOlder(true);
     try {
-      const older = await fetchMessages(city.slug, messages[0].created_at);
+      const older = await fetchMessages(city.slug, messages[0].created_at, roomKey);
       setHasOlder(older.length === PAGE_SIZE);
       stickToBottom.current = false;
       setMessages((list) => [...older, ...(list ?? [])]);
@@ -83,7 +93,7 @@ export function ChatRoom({ city }: { city: City }) {
     } finally {
       setLoadingOlder(false);
     }
-  }, [city.slug, messages]);
+  }, [city.slug, messages, roomKey]);
 
   async function send(e: FormEvent) {
     e.preventDefault();
@@ -93,8 +103,8 @@ export function ChatRoom({ city }: { city: City }) {
     const { data, error } = await safeCall<ChatMessage>(() =>
       getSupabase()
         .from("chat_messages")
-        .insert({ city_slug: city.slug, body })
-        .select("id,city_slug,user_id,sender_name,body,hidden,created_at")
+        .insert(room ? { city_slug: city.slug, room: room.slug, body } : { city_slug: city.slug, body })
+        .select(MESSAGE_COLUMNS)
         .single(),
     );
     setSending(false);
@@ -112,7 +122,7 @@ export function ChatRoom({ city }: { city: City }) {
     setDraft("");
     stickToBottom.current = true;
     setMessages((list) => (list && !list.some((x) => x.id === data.id) ? [...list, data] : list));
-    track("chat_message_sent", { city: city.slug });
+    track("chat_message_sent", { city: city.slug, room: roomKey ?? GENERAL_ROOM });
   }
 
   return (
@@ -126,8 +136,9 @@ export function ChatRoom({ city }: { city: City }) {
           <Icon name="building" size={22} />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h1 className="text-h4 font-bold text-ink">{city.name} room</h1>
+          <h1 className="truncate text-h4 font-bold text-ink">{title}</h1>
           <p className={`text-body-s ${canPost ? "text-success" : "text-muted"}`}>
+            {room ? `${city.name} · ` : ""}
             {canPost ? "Your city · say hi to people moving here" : "Read only · you post in your own city"}
           </p>
         </div>
@@ -167,7 +178,7 @@ export function ChatRoom({ city }: { city: City }) {
           </div>
         ) : messages.length === 0 ? (
           <p className="self-center py-6 text-body-s text-muted">
-            No messages yet in {city.name}. {canPost ? "Start the conversation!" : ""}
+            No messages yet in {shortName}. {canPost ? "Start the conversation!" : ""}
           </p>
         ) : (
           messages.map((m) => (
@@ -183,14 +194,14 @@ export function ChatRoom({ city }: { city: City }) {
           className="flex shrink-0 items-center gap-2.5 border-t border-line bg-bg px-4 pb-4 pt-3 md:px-7"
         >
           <label htmlFor="composer" className="sr-only">
-            Message the {city.name} room
+            Message the {shortName} room
           </label>
           <input
             id="composer"
             value={draft}
             maxLength={MAX_LEN}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder={`Message ${city.name}…`}
+            placeholder={`Message ${shortName}…`}
             autoComplete="off"
             className="min-w-0 flex-1 rounded-full bg-surface px-4 py-3 text-body-m text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-teal"
           />

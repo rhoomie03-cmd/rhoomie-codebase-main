@@ -7,7 +7,7 @@ import { RoomList } from "@/components/rooms/RoomList";
 import { RoomsCtx, type RoomsState } from "@/components/rooms/RoomsContext";
 import { Spinner } from "@/components/Button";
 import { LoadError } from "@/components/LoadError";
-import { fetchActiveCities, fetchMyProfile } from "@/lib/rooms";
+import { fetchActiveCities, fetchMyProfile, fetchSubRooms } from "@/lib/rooms";
 import { useSession } from "@/lib/useSession";
 
 // Logged-in area. Desktop: list of city rooms on the left, chat on the right
@@ -26,13 +26,13 @@ export default function RoomsLayout({ children }: { children: ReactNode }) {
       return;
     }
     if (!session) return;
-    Promise.all([fetchActiveCities(), fetchMyProfile(session.user.id)])
-      .then(([cities, profile]) => {
+    Promise.all([fetchActiveCities(), fetchMyProfile(session.user.id), fetchSubRooms()])
+      .then(([cities, profile, subRooms]) => {
         if (!profile?.city_slug) {
           router.replace("/choose-city?next=/rooms");
           return;
         }
-        setState({ session, profile, cities });
+        setState({ session, profile, cities, subRooms });
       })
       .catch((e) => setError(e.message));
   }, [session, router]);
@@ -46,7 +46,7 @@ export default function RoomsLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  const current = pathname.split("/")[2];
+  const [, , current, currentRoom] = pathname.split("/");
   const onList = !current;
 
   return (
@@ -57,7 +57,13 @@ export default function RoomsLayout({ children }: { children: ReactNode }) {
           <aside
             className={`${onList ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-y-auto border-line bg-bg lg:flex lg:w-[380px] lg:border-r`}
           >
-            <RoomList cities={state.cities} current={current} homeCity={state.profile.city_slug} />
+            <RoomList
+              cities={state.cities}
+              subRooms={state.subRooms}
+              current={current}
+              currentRoom={currentRoom}
+              homeCity={state.profile.city_slug}
+            />
           </aside>
           <section className={`${onList ? "hidden lg:flex" : "flex"} min-w-0 flex-1 flex-col`}>
             {children}
