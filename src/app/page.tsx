@@ -431,6 +431,7 @@ export default function Home() {
             {[
               { title: "Product", links: [["How it works", "#how"], ["Find roommates", "/roommates"], ["Safety", "#safety"], ["Stories", "#stories"]] },
               { title: "Help", links: [["FAQ", "#faq"], ["Log in", "/login"], ["Sign up", "/signup"]] },
+              { title: "Legal", links: [["Privacy Policy", "/privacy"], ["Terms of Service", "/terms"]] },
             ].map((col) => (
               <div key={col.title} className="flex flex-col gap-3">
                 <p className="text-label-m font-semibold text-on-dark">{col.title}</p>
