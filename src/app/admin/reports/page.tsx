@@ -16,6 +16,7 @@ import {
   type AdminReport,
   type ReportStatus,
 } from "@/lib/admin";
+import { friendly } from "@/lib/safe";
 
 const FILTERS: { value: ReportStatus | "all"; label: string }[] = [
   { value: "open", label: "Open" },
@@ -46,7 +47,7 @@ export default function AdminReports() {
         setRows(r);
         setError(null);
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(friendly(e.message)));
   }, [filter, page]);
 
   useEffect(load, [load]);
@@ -58,7 +59,7 @@ export default function AdminReports() {
       toast(done, "success");
       load();
     } catch (e) {
-      toast((e as Error).message, "error");
+      toast(friendly((e as Error).message), "error");
     } finally {
       setBusy(null);
     }

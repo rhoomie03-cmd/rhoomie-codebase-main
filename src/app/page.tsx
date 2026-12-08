@@ -225,7 +225,7 @@ export default function Home() {
             <div className="flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/landing/hero-faces.png" alt="" width={114} height={36} className="h-9 w-[114px]" />
-              <p className="text-body-s text-on-dark-muted">Loved in Bengaluru, Pune, Mumbai and Delhi</p>
+              <p className="text-body-s text-on-dark-muted">Loved in Hyderabad, Bangalore, Pune, Delhi NCR, Chennai and Mumbai</p>
             </div>
           </div>
           <div className="absolute bottom-8 right-5 hidden items-center gap-3 rounded-[20px] bg-bg px-[18px] py-3.5 shadow-e3 md:flex xl:right-20">
@@ -308,7 +308,7 @@ export default function Home() {
               <article key={p.name} className="flex flex-col overflow-hidden rounded-[20px] border border-line bg-bg shadow-e1">
                 <div className="relative h-[260px] shrink-0 overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.photo} alt="" className="absolute inset-0 size-full object-cover" />
+                  <img src={p.photo} alt="" className="absolute inset-0 size-full object-cover object-top" />
                   <span className="absolute left-3.5 top-3.5">
                     <MatchPill score={p.score} size="lg" />
                   </span>

@@ -7,6 +7,7 @@ import { Button, Spinner } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { Pager } from "@/components/admin/Pager";
 import { cityLabel, fetchUsers, formatDateTime, formatPhone, setBan, type AdminUser } from "@/lib/admin";
+import { friendly } from "@/lib/safe";
 
 export default function AdminUsersPage() {
   return (
@@ -41,7 +42,7 @@ function AdminUsers() {
         setRows(r);
         setError(null);
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(friendly(e.message)));
   }, [search, onlyBanned, page]);
 
   useEffect(load, [load]);
@@ -60,7 +61,7 @@ function AdminUsers() {
       toast(`${u.full_name ?? "Member"} can use Rhoomie again.`, "success");
       load();
     } catch (e) {
-      toast((e as Error).message, "error");
+      toast(friendly((e as Error).message), "error");
     } finally {
       setBusy(null);
     }
@@ -269,7 +270,7 @@ function BanDialog({ user, onClose, onDone }: { user: AdminUser; onClose: () => 
               await setBan(user.id, true, reason, hide);
               onDone();
             } catch (e) {
-              setError((e as Error).message);
+              setError(friendly((e as Error).message));
               setBusy(false);
             }
           }}

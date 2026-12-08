@@ -6,7 +6,7 @@ import { AppHeader } from "@/components/rooms/AppHeader";
 import { RoomList } from "@/components/rooms/RoomList";
 import { RoomsCtx, type RoomsState } from "@/components/rooms/RoomsContext";
 import { Spinner } from "@/components/Button";
-import { Alert } from "@/components/Alert";
+import { LoadError } from "@/components/LoadError";
 import { fetchActiveCities, fetchMyProfile } from "@/lib/rooms";
 import { useSession } from "@/lib/useSession";
 
@@ -37,13 +37,7 @@ export default function RoomsLayout({ children }: { children: ReactNode }) {
       .catch((e) => setError(e.message));
   }, [session, router]);
 
-  if (error) {
-    return (
-      <div className="m-auto max-w-md p-6">
-        <Alert tone="error">{error}</Alert>
-      </div>
-    );
-  }
+  if (error) return <LoadError error={error} />;
   if (!state) {
     return (
       <div className="m-auto p-10 text-teal">
