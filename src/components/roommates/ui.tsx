@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
-import { photoUrl } from "@/lib/roommates";
+import { usePhotoUrl } from "@/lib/roommates";
 
 // Small building blocks from the Figma design system used by the roommate path:
 // Chip (single / multi select), Stepper, Match pill, Tag and Avatar.
@@ -144,7 +144,7 @@ export function Avatar({
   size?: number;
   rounded?: "full" | "card";
 }) {
-  const url = photoUrl(path);
+  const url = usePhotoUrl(path);
   const initial = ((name ?? "?").trim()[0] ?? "?").toUpperCase();
   const r = rounded === "full" ? "rounded-full" : "rounded-card";
   if (url) {
@@ -169,4 +169,11 @@ export function Avatar({
       {initial}
     </span>
   );
+}
+
+/** A private profile photo. Shows nothing until its signed link is ready. */
+export function Photo({ path, alt = "", className }: { path: string | null | undefined; alt?: string; className?: string }) {
+  const url = usePhotoUrl(path);
+  // eslint-disable-next-line @next/next/no-img-element
+  return url ? <img src={url} alt={alt} className={className} /> : null;
 }

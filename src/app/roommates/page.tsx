@@ -14,7 +14,7 @@ import {
   discover,
   fetchPreferences,
   formatBudget,
-  photoUrl,
+  usePhotoUrl,
   setSaved,
   type DiscoverFilters,
   type Preferences,
@@ -347,7 +347,7 @@ function Card({
   onSave: () => void;
   onChange: (saidHi: boolean, matchId: number | null) => void;
 }) {
-  const url = photoUrl(r.photo_path);
+  const url = usePhotoUrl(r.photo_path);
   const budget = formatBudget(r.budget_min, r.budget_max);
   const first = r.full_name?.split(" ")[0] ?? "Member";
   return (

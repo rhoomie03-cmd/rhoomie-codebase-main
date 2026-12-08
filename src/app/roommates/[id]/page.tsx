@@ -7,7 +7,7 @@ import { useMember } from "@/components/app/MemberShell";
 import { Spinner } from "@/components/Button";
 import { Alert, useToast } from "@/components/Alert";
 import { Icon } from "@/components/Icon";
-import { Avatar, MatchPill, Tag } from "@/components/roommates/ui";
+import { Avatar, MatchPill, Photo, Tag } from "@/components/roommates/ui";
 import { SayHiButton } from "@/components/roommates/SayHi";
 import { ConfirmDialog, ReportUserDialog } from "@/components/roommates/Dialogs";
 import { getSupabase } from "@/lib/supabase/client";
@@ -18,7 +18,6 @@ import {
   fetchRoommate,
   formatBudget,
   formatMoveIn,
-  photoUrl,
   reasonLabel,
   setSaved,
   type MatchReason,
@@ -70,7 +69,7 @@ export default function RoommateProfilePage() {
 
   const isMe = r.id === session.user.id;
   const photos = r.photo_paths ?? [];
-  const current = photoUrl(photos[photo]);
+  const current = photos[photo];
   const first = r.full_name?.split(" ")[0] ?? "them";
   const moving = r.move_in ? `Moving in ${formatMoveIn(r.move_in)}` : null;
   const tags = [...r.tags, ...(r.interests ?? [])];
@@ -100,8 +99,7 @@ export default function RoommateProfilePage() {
           <div className="flex flex-col gap-3">
             <div className="relative aspect-[9/10] overflow-hidden rounded-card bg-mist">
               {current ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={current} alt={`${r.full_name ?? "Member"}, photo ${photo + 1}`} className="absolute inset-0 size-full object-cover" />
+                <Photo path={current} alt={`${r.full_name ?? "Member"}, photo ${photo + 1}`} className="absolute inset-0 size-full object-cover" />
               ) : (
                 <span className="flex size-full items-center justify-center">
                   <Avatar name={r.full_name} path={null} size={140} />
@@ -119,8 +117,7 @@ export default function RoommateProfilePage() {
                     aria-pressed={i === photo}
                     className={`size-20 overflow-hidden rounded-field ${i === photo ? "ring-2 ring-teal" : "opacity-80 hover:opacity-100"}`}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={photoUrl(p) ?? ""} alt="" className="size-full object-cover" />
+                    <Photo path={p} className="size-full object-cover" />
                   </button>
                 ))}
               </div>

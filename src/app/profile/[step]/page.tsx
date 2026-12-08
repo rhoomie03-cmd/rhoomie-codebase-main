@@ -7,16 +7,17 @@ import { useMember } from "@/components/app/MemberShell";
 import { Button, Spinner } from "@/components/Button";
 import { Alert, useToast } from "@/components/Alert";
 import { Icon, type IconName } from "@/components/Icon";
-import { Avatar, Chip, ChipGroup, Stepper } from "@/components/roommates/ui";
+import { Avatar, Chip, ChipGroup, Photo, Stepper } from "@/components/roommates/ui";
+import { ConfirmDialog } from "@/components/roommates/Dialogs";
 import { getSupabase } from "@/lib/supabase/client";
 import { friendly, safeCall } from "@/lib/safe";
 import { track } from "@/lib/analytics";
 import {
   CITY_AREAS,
+  deleteMyAccount,
   fetchLifestyle,
   fetchPreferences,
   GENDER_LABEL,
-  photoUrl,
   removePhoto,
   uploadPhoto,
   type Gender,
@@ -49,7 +50,42 @@ export default function ProfileStepPage() {
       <div className="w-full max-w-[720px] rounded-card bg-bg p-6 shadow-e2 md:p-10">
         {n === 1 ? <Basics /> : n === 2 ? <LifestyleStep /> : n === 3 ? <BudgetStep /> : <PhotosStep />}
       </div>
+      {n === 1 ? <DeleteAccount /> : null}
     </main>
+  );
+}
+
+// "Delete my account": removes the profile, photos, answers, matches, chats and the login.
+function DeleteAccount() {
+  const { session } = useMember();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <button type="button" onClick={() => setOpen(true)} className="text-label-m font-semibold text-error hover:underline">
+        Delete my account
+      </button>
+      {error ? <p className="text-body-s text-error">{error}</p> : null}
+      {open ? (
+        <ConfirmDialog
+          title="Delete your account?"
+          body="This permanently deletes your profile, photos, answers, matches and messages, and your login. It can't be undone."
+          confirm="Delete for good"
+          onClose={() => setOpen(false)}
+          onConfirm={async () => {
+            try {
+              await deleteMyAccount(session.user.id);
+              track("account_deleted");
+              router.replace("/");
+            } catch (e) {
+              setOpen(false);
+              setError(friendly(e instanceof Error ? e.message : String(e)));
+            }
+          }}
+        />
+      ) : null}
+    </div>
   );
 }
 
@@ -610,8 +646,7 @@ function PhotosStep() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {photos.map((p, i) => (
             <div key={p} className="relative aspect-[4/5] overflow-hidden rounded-field bg-surface">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photoUrl(p) ?? ""} alt={`Photo ${i + 1}`} className="absolute inset-0 size-full object-cover" />
+              <Photo path={p} alt={`Photo ${i + 1}`} className="absolute inset-0 size-full object-cover" />
               <button
                 type="button"
                 onClick={() => setPhotos(photos.filter((x) => x !== p))}

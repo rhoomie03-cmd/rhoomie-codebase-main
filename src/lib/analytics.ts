@@ -24,7 +24,8 @@ export type EventName =
   | "match_made"
   | "dm_sent"
   | "user_reported"
-  | "user_blocked";
+  | "user_blocked"
+  | "account_deleted";
 
 type Props = Record<string, string | number | boolean | undefined>;
 
