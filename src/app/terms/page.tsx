@@ -115,7 +115,7 @@ export default function TermsPage() {
           We work hard to keep Rhoomie running and safe, but we provide it &ldquo;as is&rdquo;, without promising it will
           always be available, error-free, or that you&apos;ll find a match. To the extent the law allows, we aren&apos;t
           liable for indirect or consequential losses, or for losses caused by other members, and our total liability to
-          you is limited to [LIABILITY CAP, e.g. ₹1,000]. Nothing in these terms limits rights you have under the Consumer
+          you is limited to the greater of the amount you paid Rhoomie in the 12 months before the claim, or ₹1,000. Nothing in these terms limits rights you have under the Consumer
           Protection Act, 2019 or other laws that can&apos;t be excluded.
         </p>
       </Section>

@@ -160,16 +160,15 @@ export default function PrivacyPage() {
           <li>
             When you delete your account, we delete your login, profile, photos, lifestyle answers, budget and area
             preferences, likes, saves, matches, one-to-one chats, city chatroom messages and reports you filed straight
-            away. Copies in our backups are removed when those backups expire, within [BACKUP RETENTION PERIOD, e.g. 30
-            days].
+            away. Copies in our backups are removed when those backups expire, within 30 days.
           </li>
           <li>
             If an account is banned for breaking our Terms, we may keep a minimal record (such as the mobile number and the
-            reason) for up to [RETENTION PERIOD, e.g. 1 year] to stop the same person rejoining and to deal with any
+            reason) for up to 6 months to stop the same person rejoining and to deal with any
             complaints.
           </li>
           <li>
-            If an account has been inactive for [INACTIVITY PERIOD, e.g. 3 years], we will warn you at least 48 hours
+            If an account has been inactive for 1 year, we will warn you at least 48 hours
             before deleting it, as the DPDP Rules require, unless you log in again.
           </li>
           <li>Where a law requires us to keep certain data for longer, we keep only that data, only for as long as required.</li>
