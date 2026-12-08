@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Alert } from "@/components/Alert";
 import { Spinner } from "@/components/Button";
 import { fetchStats, type AdminStats } from "@/lib/admin";
+import { friendly } from "@/lib/safe";
 
 // Overview: headline numbers, sign-ups per day and activity per city.
 export default function AdminOverview() {
@@ -14,7 +15,7 @@ export default function AdminOverview() {
   useEffect(() => {
     fetchStats()
       .then(setStats)
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(friendly(e.message)));
   }, []);
 
   if (error) return <Alert tone="error">{error}</Alert>;

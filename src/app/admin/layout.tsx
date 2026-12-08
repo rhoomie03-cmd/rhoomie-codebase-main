@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Logo } from "@/components/Logo";
 import { Icon } from "@/components/Icon";
 import { Alert } from "@/components/Alert";
+import { LoadError } from "@/components/LoadError";
 import { ButtonLink, Spinner } from "@/components/Button";
 import { getSupabase } from "@/lib/supabase/client";
 import { checkIsAdmin } from "@/lib/admin";
@@ -41,11 +42,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   if (error) {
     return (
       <div className="m-auto flex max-w-md flex-col gap-4 p-6">
-        <Alert tone="error">
-          {/is_admin|function/i.test(error)
-            ? "The admin setup hasn't been run in Supabase yet. Run the admin SQL file first."
-            : error}
-        </Alert>
+        {/is_admin|function/i.test(error) ? (
+          <Alert tone="error">The admin setup hasn&apos;t been run in Supabase yet. Run the admin SQL file first.</Alert>
+        ) : (
+          <LoadError error={error} />
+        )}
       </div>
     );
   }

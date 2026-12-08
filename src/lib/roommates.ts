@@ -324,7 +324,34 @@ export function formatBudget(min: number | null, max: number | null) {
   return `₹${k(min)}–${k(max)}k`;
 }
 
+/** "15 Feb", or "15 Feb 2028" when it isn't this year. */
 export function formatMoveIn(d: string | null) {
   if (!d) return "Flexible";
-  return new Date(d).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+  // A plain date ("2027-02-15") is read as local time so it never slips a day.
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d}T00:00:00` : d);
+  if (Number.isNaN(date.getTime())) return "Flexible";
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) });
+}
+
+// Plain-English labels for the "Why you match" card. The database sends short
+// codes like "Different kitchens"; these read better to members.
+const REASON_LABELS: Record<string, string> = {
+  "Different hours": "Different sleep times",
+  "Same bedtime": "Similar bedtimes",
+  "Different kitchens": "Different food habits",
+  "Different standards": "Different tidiness levels",
+  "Spotless, both": "Both very tidy",
+  "Tidy enough, both": "Both fairly tidy",
+  "Relaxed, both": "Both relaxed about tidiness",
+  "Same comfort level": "Same comfort with guests",
+};
+
+export function reasonLabel(r: MatchReason) {
+  if (r.note === "Close enough") {
+    return r.topic === "Food" ? "Mostly compatible diets" : r.topic === "Cleanliness" ? "Similar tidiness" : "Close bedtimes";
+  }
+  // "She prefers fewer" → "She prefers fewer guests"
+  if (r.topic === "Guests" && /(fewer|more)$/.test(r.note)) return `${r.note} guests`;
+  return REASON_LABELS[r.note] ?? r.note;
 }

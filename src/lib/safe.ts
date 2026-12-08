@@ -6,6 +6,8 @@
 
 const TIMEOUT_MS = 20000;
 
+export const SESSION_EXPIRED = "You've been logged out. Please log in again.";
+
 type Result<T> = { data: T | null; error: string | null };
 
 export async function safeCall<T = unknown>(
@@ -26,8 +28,14 @@ export async function safeCall<T = unknown>(
   }
 }
 
+/** True when the error means the login itself has run out, not a network or data problem. */
+export function isSessionExpired(raw: string) {
+  return /jwt expired|invalid jwt|"exp" claim|token is expired|refresh token|auth session missing|log in again/i.test(raw);
+}
+
 export function friendly(raw: string): string {
   const m = raw.toLowerCase();
+  if (isSessionExpired(raw)) return SESSION_EXPIRED;
   if (m.includes("not configured"))
     return "The site isn't connected to its database yet (missing Supabase settings). Please tell the Rhoomie team.";
   if (m === "timeout") return "This is taking too long. Check your internet and try again.";

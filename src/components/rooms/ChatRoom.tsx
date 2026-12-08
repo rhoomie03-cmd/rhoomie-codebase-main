@@ -8,7 +8,7 @@ import { useToast } from "@/components/Alert";
 import { getSupabase } from "@/lib/supabase/client";
 import { fetchMessages, formatTime, GENERAL_ROOM, MESSAGE_COLUMNS, PAGE_SIZE } from "@/lib/rooms";
 import { track } from "@/lib/analytics";
-import { safeCall } from "@/lib/safe";
+import { friendly, safeCall } from "@/lib/safe";
 import type { ChatMessage, City, SubRoom } from "@/lib/types";
 import { useRooms } from "./RoomsContext";
 
@@ -47,7 +47,7 @@ export function ChatRoom({ city, room, grouped = false }: { city: City; room?: S
         setMessages(rows);
         setHasOlder(rows.length === PAGE_SIZE);
       })
-      .catch((e) => toast(e.message, "error"));
+      .catch((e) => toast(friendly(e.message), "error"));
     track("city_room_opened", { city: city.slug, room: roomKey ?? GENERAL_ROOM, own_city: canPost });
 
     const supabase = getSupabase();

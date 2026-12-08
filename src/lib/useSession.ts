@@ -14,7 +14,13 @@ export function useSession() {
     const supabase = getSupabase();
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
-    return () => data.subscription.unsubscribe();
+    // Back online after a drop: renew the login now rather than at the next timer tick.
+    const online = () => void supabase.auth.startAutoRefresh();
+    window.addEventListener("online", online);
+    return () => {
+      data.subscription.unsubscribe();
+      window.removeEventListener("online", online);
+    };
   }, []);
   return session;
 }

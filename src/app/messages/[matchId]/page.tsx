@@ -12,7 +12,7 @@ import { Alert, useToast } from "@/components/Alert";
 import { Icon } from "@/components/Icon";
 import { getSupabase } from "@/lib/supabase/client";
 import { formatTime } from "@/lib/rooms";
-import { safeCall } from "@/lib/safe";
+import { friendly, safeCall } from "@/lib/safe";
 import { track } from "@/lib/analytics";
 import { DM_PAGE, fetchDirectMessages, markRead, type DirectMessage } from "@/lib/roommates";
 
@@ -52,7 +52,7 @@ export default function DirectChatPage() {
         setHasOlder(rows.length === DM_PAGE);
         markRead(id).then(reload);
       })
-      .catch((e) => toast(e.message, "error"));
+      .catch((e) => toast(friendly(e.message), "error"));
     const supabase = getSupabase();
     const channel = supabase
       .channel(`dm:${id}`)
