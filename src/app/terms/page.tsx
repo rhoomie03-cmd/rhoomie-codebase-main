@@ -141,7 +141,8 @@ export default function TermsPage() {
         <p>
           Grievance Officer: {LEGAL.grievanceName}, <Mail to={LEGAL.grievanceEmail} />
           <br />
-          {LEGAL.company} (CIN {LEGAL.cin}), {LEGAL.address}
+          {LEGAL.company}
+          {LEGAL.cin ? ` (CIN ${LEGAL.cin})` : ""}, {LEGAL.address}
         </p>
         <p>
           We acknowledge complaints within 24 hours and resolve them within 15 days, as the Information Technology

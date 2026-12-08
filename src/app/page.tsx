@@ -7,6 +7,7 @@ import { Logo } from "@/components/Logo";
 import { Icon, type IconName } from "@/components/Icon";
 import { MatchPill, Tag } from "@/components/roommates/ui";
 import { track } from "@/lib/analytics";
+import { LEGAL } from "@/lib/legal";
 
 // Figma "D · Landing" / "T · Landing" (Website Functioning page), with the
 // "Hero video" component from the Design system page: three scenes that
@@ -445,7 +446,7 @@ export default function Home() {
           </div>
         </div>
         <div className="h-px w-full bg-white/15" />
-        <p className="text-body-s text-on-dark-muted">© 2026 Rhoomie Technologies Pvt. Ltd.</p>
+        <p className="text-body-s text-on-dark-muted">© 2026 {LEGAL.company}</p>
       </footer>
     </div>
   );
