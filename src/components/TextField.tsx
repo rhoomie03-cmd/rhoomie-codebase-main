@@ -12,6 +12,18 @@ type Props = InputHTMLAttributes<HTMLInputElement> & {
   error?: string | null;
 };
 
+/** Red asterisk after the label of a field that must be filled in. */
+export function RequiredMark() {
+  return (
+    <>
+      <span aria-hidden="true" className="ml-0.5 text-error">
+        *
+      </span>
+      <span className="sr-only"> (required)</span>
+    </>
+  );
+}
+
 export function TextField({ label, icon, hint, error, id, className = "", type, ...rest }: Props) {
   const autoId = useId();
   // Password fields get a show/hide toggle (eye icon) on the right.
@@ -23,6 +35,7 @@ export function TextField({ label, icon, hint, error, id, className = "", type, 
     <div className={`flex w-full flex-col gap-2 ${className}`}>
       <label htmlFor={inputId} className="text-label-m font-semibold text-ink">
         {label}
+        {rest.required ? <RequiredMark /> : null}
       </label>
       <div
         className={[

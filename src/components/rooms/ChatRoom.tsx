@@ -142,7 +142,6 @@ export function ChatRoom({ city, room, grouped = false }: { city: City; room?: S
             {canPost ? "Your city · say hi to people moving here" : "Read only · you post in your own city"}
           </p>
         </div>
-        <Icon name="people" size={22} className="text-ink" />
       </div>
 
       {/* Messages */}

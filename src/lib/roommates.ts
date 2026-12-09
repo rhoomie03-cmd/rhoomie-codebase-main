@@ -236,6 +236,20 @@ export async function markRead(matchId: number) {
   await getSupabase().rpc("mark_match_read", { m: matchId });
 }
 
+export type BlockedRow = { id: string; full_name: string | null; blocked_at: string };
+
+/** People I've blocked, newest first (supabase/migrations/20261209200000_blocked_profiles.sql). */
+export async function fetchBlocked(): Promise<BlockedRow[]> {
+  const { data, error } = await getSupabase().rpc("my_blocked");
+  if (error) throw error;
+  return (data ?? []) as BlockedRow[];
+}
+
+export async function unblock(id: string) {
+  const { error } = await getSupabase().from("blocks").delete().eq("blocked_id", id);
+  if (error) throw error;
+}
+
 /** Heart / Save. Returns the new saved state. */
 export async function setSaved(id: string, save: boolean): Promise<boolean> {
   const sb = getSupabase();

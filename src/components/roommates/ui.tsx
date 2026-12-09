@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
+import { RequiredMark } from "@/components/TextField";
 import { usePhotoUrl } from "@/lib/roommates";
 
 // Small building blocks from the Figma design system used by the roommate path:
@@ -12,9 +13,11 @@ export function ChipGroup<T extends string>({
   options,
   value,
   onChange,
+  required,
 }: {
   label: string;
   hint?: string;
+  required?: boolean;
   options: { value: T; label: string }[];
   value: T | null | undefined;
   onChange: (v: T) => void;
@@ -23,6 +26,7 @@ export function ChipGroup<T extends string>({
     <fieldset className="flex flex-col gap-2.5">
       <legend className="mb-2.5 text-label-m font-semibold text-ink">
         {label}
+        {required ? <RequiredMark /> : null}
         {hint ? <span className="block text-body-s font-normal text-muted">{hint}</span> : null}
       </legend>
       <div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label={label}>
