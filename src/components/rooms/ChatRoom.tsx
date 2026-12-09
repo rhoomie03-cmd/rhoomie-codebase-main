@@ -113,7 +113,7 @@ export function ChatRoom({ city, room, grouped = false }: { city: City; room?: S
         error && /suspended/i.test(error)
           ? "Your account has been suspended, so you can't post."
           : error && /keep it clean/i.test(error)
-            ? "Please keep it clean. That message has words that aren't allowed in Rhoomie rooms."
+            ? "Please keep it clean. That message has words that aren't allowed on Rhoomie."
             : error && /too many|rate/i.test(error)
             ? "Slow down a little. Try again in a few seconds."
             : "Couldn't send that. Check your connection and try again.",

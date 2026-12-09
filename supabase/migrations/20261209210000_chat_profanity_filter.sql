@@ -1,4 +1,4 @@
--- Rhoomie: stop swear words and slurs in the city chat rooms (English, Hindi and Hinglish).
+-- Rhoomie: stop swear words and slurs in city chat rooms AND 1:1 messages (English, Hindi and Hinglish).
 --
 -- Run in Supabase → SQL Editor AFTER the blocked profiles file. Safe to run more than once.
 --
@@ -6,7 +6,7 @@
 --   * public.blocked_words holds the list. Each word is either:
 --       'word'     → only blocks the whole word ("gand" blocks "gand", not "Gandhi")
 --       'anywhere' → also blocks it inside a longer word ("chutiya" in "chutiyapa")
---   * Before a chat message is saved, public.has_profanity() checks it. It lower-cases
+--   * Before a city room message or a 1:1 message is saved, public.has_profanity() checks it. It lower-cases
 --     the text, undoes common disguises (f*ck → 0/1/3/4/5/@/$ swaps, fuuuuck → fuck,
 --     ड़ → ड, गाँड → गांड), splits it into words and compares each word with the list.
 --   * A message that fails is refused with "Please keep it clean…", and the app
@@ -83,7 +83,7 @@ language plpgsql security definer set search_path = ''
 as $$
 begin
   if public.has_profanity(new.body) then
-    raise exception 'Please keep it clean. That message has words that aren''t allowed in Rhoomie rooms.'
+    raise exception 'Please keep it clean. That message has words that aren''t allowed on Rhoomie.'
       using errcode = 'P0001';
   end if;
   return new;
@@ -93,6 +93,12 @@ $$;
 drop trigger if exists chat_messages_profanity on public.chat_messages;
 create trigger chat_messages_profanity
   before insert on public.chat_messages
+  for each row execute function public.chat_messages_profanity();
+
+-- Same check for 1:1 messages between matches.
+drop trigger if exists direct_messages_profanity on public.direct_messages;
+create trigger direct_messages_profanity
+  before insert on public.direct_messages
   for each row execute function public.chat_messages_profanity();
 
 -- The starting list. Re-running adds any missing words and leaves your own additions alone.
