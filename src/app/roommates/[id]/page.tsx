@@ -261,7 +261,7 @@ export default function RoommateProfilePage() {
       {menu === "block" ? (
         <ConfirmDialog
           title={`Block ${first}?`}
-          body="You won't see each other in Discover or Messages, and any chat between you closes. They aren't told."
+          body="You won't see each other in Discover or Messages, and any chat between you closes. They aren't told. You can unblock them later from Blocked profiles on your profile page."
           confirm="Block"
           onClose={() => setMenu(null)}
           onConfirm={async () => {

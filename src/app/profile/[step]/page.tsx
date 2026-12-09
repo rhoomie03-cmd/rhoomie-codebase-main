@@ -9,6 +9,7 @@ import { Alert, useToast } from "@/components/Alert";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, Chip, ChipGroup, Photo, Stepper } from "@/components/roommates/ui";
 import { ConfirmDialog } from "@/components/roommates/Dialogs";
+import { RequiredMark } from "@/components/TextField";
 import { getSupabase } from "@/lib/supabase/client";
 import { friendly, safeCall } from "@/lib/safe";
 import { track } from "@/lib/analytics";
@@ -55,7 +56,7 @@ export default function ProfileStepPage() {
   );
 }
 
-// "Delete my account": removes the profile, photos, answers, matches, chats and the login.
+// "Blocked profiles" link, and "Delete my account": removes the profile, photos, answers, matches, chats and the login.
 function DeleteAccount() {
   const { session } = useMember();
   const router = useRouter();
@@ -63,6 +64,9 @@ function DeleteAccount() {
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="flex flex-col items-center gap-2">
+      <Link href="/blocked" className="text-label-m font-semibold text-teal hover:underline">
+        Blocked profiles
+      </Link>
       <button type="button" onClick={() => setOpen(true)} className="text-label-m font-semibold text-error hover:underline">
         Delete my account
       </button>
@@ -136,16 +140,19 @@ function Field({
   icon,
   children,
   htmlFor,
+  required,
 }: {
   label: string;
   icon?: IconName;
   children: ReactNode;
   htmlFor: string;
+  required?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={htmlFor} className="text-label-m font-semibold text-ink">
         {label}
+        {required ? <RequiredMark /> : null}
       </label>
       <div className="flex items-center gap-2.5 rounded-field border border-line-strong bg-bg px-4 py-3 focus-within:border-2 focus-within:border-teal focus-within:px-[15px] focus-within:py-[11px]">
         {icon ? <Icon name={icon} size={20} className="shrink-0 text-muted" /> : null}
@@ -200,7 +207,7 @@ function Basics() {
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    if (!name.trim() || !age || ageBad || !gender || !city || !lookingFor) {
+    if (!name.trim() || !age || ageBad || !gender || !city || !occupation.trim() || !lookingFor) {
       setError(ageBad ? "Rhoomie is for people 18 and over." : "Please fill in every field and choose what you're looking for.");
       return;
     }
@@ -213,7 +220,7 @@ function Basics() {
           age: ageNum,
           gender,
           city_slug: city,
-          occupation: occupation.trim().slice(0, 60) || null,
+          occupation: occupation.trim().slice(0, 60),
           looking_for: lookingFor,
         })
         .eq("id", session.user.id),
@@ -249,10 +256,10 @@ function Basics() {
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Full name" icon="user" htmlFor="f-name">
+          <Field label="Full name" icon="user" htmlFor="f-name" required>
             <input id="f-name" className={inputCls} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" />
           </Field>
-          <Field label="Age" icon="user" htmlFor="f-age">
+          <Field label="Age" icon="user" htmlFor="f-age" required>
             <input
               id="f-age"
               className={inputCls}
@@ -265,11 +272,12 @@ function Basics() {
         </div>
         <ChipGroup<Gender>
           label="I am"
+          required
           options={(Object.keys(GENDER_LABEL) as Gender[]).map((g) => ({ value: g, label: GENDER_LABEL[g] }))}
           value={gender}
           onChange={setGender}
         />
-        <Field label="What do you do?" icon="building" htmlFor="f-job">
+        <Field label="What do you do?" icon="building" htmlFor="f-job" required>
           <input
             id="f-job"
             className={inputCls}
@@ -279,7 +287,7 @@ function Basics() {
             maxLength={60}
           />
         </Field>
-        <Field label="City" icon="pin" htmlFor="f-city">
+        <Field label="City" icon="pin" htmlFor="f-city" required>
           <select id="f-city" className={`${inputCls} appearance-none`} value={city} onChange={(e) => setCity(e.target.value)}>
             {cities.map((c) => (
               <option key={c.slug} value={c.slug}>
@@ -291,6 +299,7 @@ function Basics() {
         </Field>
         <ChipGroup<"room" | "roommate">
           label="I'm looking for"
+          required
           options={[
             { value: "room", label: "A room in someone's flat" },
             { value: "roommate", label: "A roommate for my flat" },
@@ -355,6 +364,7 @@ function LifestyleStep() {
           <ChipGroup
             key={q.key}
             label={q.label}
+            required
             options={q.options}
             value={answers[q.key] ?? null}
             onChange={(v) => setAnswers((a) => ({ ...a, [q.key]: v }))}
@@ -457,7 +467,10 @@ function BudgetStep() {
         {error ? <Alert tone="error">{error}</Alert> : null}
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-label-m font-semibold text-ink">Monthly rent, your share</span>
+            <span className="text-label-m font-semibold text-ink">
+              Monthly rent, your share
+              <RequiredMark />
+            </span>
             <span className="text-h4 font-bold text-teal">
               {label(lo)} – {label(hi)}
             </span>
@@ -583,7 +596,10 @@ function AreaPicker({
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-label-m font-semibold text-ink">Preferred neighbourhoods</span>
+        <span className="text-label-m font-semibold text-ink">
+          Preferred neighbourhoods
+          <RequiredMark />
+        </span>
         <span className="text-body-s text-muted">
           {areas.length}/{MAX_AREAS} picked
         </span>
@@ -749,6 +765,13 @@ function PhotosStep() {
       <StepHeading title="Show people the real you" subtitle="Add at least two photos and a short bio." />
       <div className="flex flex-col gap-6">
         {error ? <Alert tone="error">{error}</Alert> : null}
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-label-m font-semibold text-ink">
+            Photos
+            <RequiredMark />
+          </span>
+          <span className="text-body-s text-muted">At least 2, up to 4</span>
+        </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {photos.map((p, i) => (
             <div key={p} className="relative aspect-[4/5] overflow-hidden rounded-field bg-surface">
@@ -779,6 +802,7 @@ function PhotosStep() {
         <div className="flex flex-col gap-2">
           <label htmlFor="bio" className="text-label-m font-semibold text-ink">
             About you
+            <RequiredMark />
           </label>
           <textarea
             id="bio"

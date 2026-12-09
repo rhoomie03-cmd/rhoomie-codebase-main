@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { Icon } from "@/components/Icon";
+import { RequiredMark } from "@/components/TextField";
 import { usePhotoUrl } from "@/lib/roommates";
 
 // Small building blocks from the Figma design system used by the roommate path:
@@ -12,9 +14,11 @@ export function ChipGroup<T extends string>({
   options,
   value,
   onChange,
+  required,
 }: {
   label: string;
   hint?: string;
+  required?: boolean;
   options: { value: T; label: string }[];
   value: T | null | undefined;
   onChange: (v: T) => void;
@@ -23,6 +27,7 @@ export function ChipGroup<T extends string>({
     <fieldset className="flex flex-col gap-2.5">
       <legend className="mb-2.5 text-label-m font-semibold text-ink">
         {label}
+        {required ? <RequiredMark /> : null}
         {hint ? <span className="block text-body-s font-normal text-muted">{hint}</span> : null}
       </legend>
       <div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label={label}>
@@ -71,28 +76,47 @@ export function Chip({
 const STEP_NAMES = ["Basics", "Lifestyle", "Budget & area", "Photos & bio"];
 
 // Figma stepper: numbered circles joined by lines; done = teal check, current = marigold.
+/** Profile steps 1-4. Each step is a link, so people can jump between steps freely. */
 export function Stepper({ step }: { step: number }) {
   return (
-    <ol className="flex items-center justify-center gap-2 sm:gap-3" aria-label={`Step ${step} of 4`}>
-      {STEP_NAMES.map((name, i) => {
-        const n = i + 1;
-        const state = n < step ? "done" : n === step ? "current" : "todo";
-        return (
-          <li key={name} className="flex items-center gap-2 sm:gap-3" aria-current={state === "current" ? "step" : undefined}>
-            {i > 0 ? <span className={`h-px w-4 sm:w-8 ${n <= step ? "bg-teal" : "bg-line-strong"}`} aria-hidden="true" /> : null}
-            <span
-              className={[
-                "flex size-6 shrink-0 items-center justify-center rounded-full text-label-s font-semibold",
-                state === "done" ? "bg-teal text-on-dark" : state === "current" ? "bg-marigold text-on-cta" : "border border-line-strong text-muted",
-              ].join(" ")}
-            >
-              {state === "done" ? <Icon name="check" size={14} /> : n}
-            </span>
-            <span className={`hidden text-label-m md:inline ${state === "todo" ? "text-muted" : "font-semibold text-ink"}`}>{name}</span>
-          </li>
-        );
-      })}
-    </ol>
+    <nav aria-label="Profile steps">
+      <ol className="flex items-center justify-center gap-2 sm:gap-3">
+        {STEP_NAMES.map((name, i) => {
+          const n = i + 1;
+          const state = n < step ? "done" : n === step ? "current" : "todo";
+          return (
+            <li key={name} className="flex items-center gap-2 sm:gap-3">
+              {i > 0 ? <span className={`h-px w-4 sm:w-8 ${n <= step ? "bg-teal" : "bg-line-strong"}`} aria-hidden="true" /> : null}
+              <Link
+                href={`/profile/${n}`}
+                aria-current={state === "current" ? "step" : undefined}
+                aria-label={`Step ${n}: ${name}`}
+                title={name}
+                className="group -m-1.5 flex items-center gap-2 rounded-full p-1.5 focus-visible:outline-2 focus-visible:outline-teal"
+              >
+                <span
+                  className={[
+                    "flex size-6 shrink-0 items-center justify-center rounded-full text-label-s font-semibold transition-colors",
+                    state === "done"
+                      ? "bg-teal text-on-dark group-hover:opacity-80"
+                      : state === "current"
+                        ? "bg-marigold text-on-cta"
+                        : "border border-line-strong text-muted group-hover:border-teal group-hover:text-teal",
+                  ].join(" ")}
+                >
+                  {state === "done" ? <Icon name="check" size={14} /> : n}
+                </span>
+                <span
+                  className={`hidden text-label-m group-hover:underline md:inline ${state === "todo" ? "text-muted" : "font-semibold text-ink"}`}
+                >
+                  {name}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }
 

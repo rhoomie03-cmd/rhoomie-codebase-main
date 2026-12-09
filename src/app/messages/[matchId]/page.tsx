@@ -118,7 +118,9 @@ export default function DirectChatPage() {
       toast(
         error && /suspended/i.test(error)
           ? "Your account has been suspended, so you can't send messages."
-          : error && /too many/i.test(error)
+          : error && /keep it clean/i.test(error)
+            ? "Please keep it clean. That message has words that aren't allowed on Rhoomie."
+            : error && /too many/i.test(error)
             ? "Slow down a little. Try again in a few seconds."
             : error && /can't message/i.test(error)
               ? "You can't message this person."
@@ -278,7 +280,7 @@ export default function DirectChatPage() {
       {menu === "block" && match ? (
         <ConfirmDialog
           title={`Block ${first}?`}
-          body="This chat closes for both of you and you won't see each other in Discover. They aren't told."
+          body="This chat closes for both of you and you won't see each other in Discover. They aren't told. You can unblock them later from Blocked profiles on your profile page."
           confirm="Block"
           onClose={() => setMenu(null)}
           onConfirm={async () => {

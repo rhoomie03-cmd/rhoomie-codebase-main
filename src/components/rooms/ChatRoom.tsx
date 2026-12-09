@@ -112,7 +112,9 @@ export function ChatRoom({ city, room, grouped = false }: { city: City; room?: S
       toast(
         error && /suspended/i.test(error)
           ? "Your account has been suspended, so you can't post."
-          : error && /too many|rate/i.test(error)
+          : error && /keep it clean/i.test(error)
+            ? "Please keep it clean. That message has words that aren't allowed on Rhoomie."
+            : error && /too many|rate/i.test(error)
             ? "Slow down a little. Try again in a few seconds."
             : "Couldn't send that. Check your connection and try again.",
         "error",
@@ -142,7 +144,6 @@ export function ChatRoom({ city, room, grouped = false }: { city: City; room?: S
             {canPost ? "Your city · say hi to people moving here" : "Read only · you post in your own city"}
           </p>
         </div>
-        <Icon name="people" size={22} className="text-ink" />
       </div>
 
       {/* Messages */}

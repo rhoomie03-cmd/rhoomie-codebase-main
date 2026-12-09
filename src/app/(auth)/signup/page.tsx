@@ -76,6 +76,7 @@ export default function SignUpPage() {
         {formError ? <Alert tone="error">{formError}</Alert> : null}
         <TextField
           label="Full name"
+          required
           icon="user"
           placeholder="Priya Sharma"
           autoComplete="name"
@@ -85,6 +86,7 @@ export default function SignUpPage() {
         />
         <TextField
           label="Mobile number"
+          required
           icon="phone"
           type="tel"
           inputMode="tel"
@@ -96,6 +98,7 @@ export default function SignUpPage() {
         />
         <TextField
           label="Password"
+          required
           icon="lock"
           type="password"
           placeholder="At least 8 characters"
