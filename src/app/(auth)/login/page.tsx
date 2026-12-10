@@ -85,18 +85,20 @@ export default function LoginPage() {
     }
     rememberLoginChoice(keep);
     track("login", { method: isEmail ? "email" : "phone" });
-    router.replace("/home");
+    // Logging in goes straight to Discover (the welcome tour is only for new sign-ups).
+    router.replace("/roommates");
   }
 
   return (
     <AuthShell>
-      <AuthHeading title="Welcome back" subtitle="Log in to see who's new near you." />
+      <AuthHeading title="Welcome back" subtitle="Log in to see who's new near you." required />
       <GoogleButton />
       <OrDivider />
       <form className="flex flex-col gap-5" onSubmit={onSubmit} noValidate>
         {error ? <Alert tone="error">{renderLoginError(error)}</Alert> : null}
         <TextField
           label="Mobile number or email"
+          required
           icon={looksLikeEmail(who) ? "mail" : "phone"}
           placeholder="+91 98450 34210"
           autoComplete="username"
@@ -105,6 +107,7 @@ export default function LoginPage() {
         />
         <TextField
           label="Password"
+          required
           icon="lock"
           type="password"
           autoComplete="current-password"
@@ -119,7 +122,7 @@ export default function LoginPage() {
             Forgot password?
           </Link>
         </div>
-        <Button type="submit" full loading={busy}>
+        <Button type="submit" full loading={busy} disabled={!who.trim() || !password}>
           {busy ? "Logging in…" : "Log in"}
         </Button>
       </form>

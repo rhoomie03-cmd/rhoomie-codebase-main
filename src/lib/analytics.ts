@@ -26,7 +26,16 @@ export type EventName =
   | "user_reported"
   | "user_blocked"
   | "user_unblocked"
-  | "account_deleted";
+  | "account_deleted"
+  | "account_deactivated"
+  | "account_reactivated"
+  | "review_posted"
+  | "support_message_sent"
+  | "visit_proposed"
+  | "visit_confirmed"
+  | "selfie_submitted"
+  | "selfie_checked"
+  | "tour_finished";
 
 type Props = Record<string, string | number | boolean | undefined>;
 

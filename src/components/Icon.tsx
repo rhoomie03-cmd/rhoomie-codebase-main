@@ -45,6 +45,43 @@ const icons = {
     </>
   ),
   heart: <path {...stroke} d="M12 20C12 20 3 14.5 3 8.5C3 6 5 4 7.5 4C9.5 4 11 5.2 12 6.8C13 5.2 14.5 4 16.5 4C19 4 21 6 21 8.5C21 14.5 12 20 12 20Z" />,
+  bookmark: <path {...stroke} d="M6 3H18V21L12 16.5L6 21V3Z" />,
+  bell: (
+    <>
+      <path {...stroke} d="M6 9C6 5.68629 8.68629 3 12 3C15.3137 3 18 5.68629 18 9V14L20 17H4L6 14V9Z" />
+      <path {...stroke} d="M10 20C10.5 21 11.2 21.5 12 21.5C12.8 21.5 13.5 21 14 20" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle {...stroke} cx="12" cy="12" r="3" />
+      <path {...stroke} d="M12 2.5V5M12 19V21.5M21.5 12H19M5 12H2.5M18.7 5.3L17 7M7 17L5.3 18.7M18.7 18.7L17 17M7 7L5.3 5.3" />
+    </>
+  ),
+  help: (
+    <>
+      <circle {...stroke} cx="12" cy="12" r="9" />
+      <path {...stroke} d="M9.5 9.5C9.5 8.1 10.6 7 12 7C13.4 7 14.5 8.1 14.5 9.5C14.5 11.5 12 11.5 12 13.5M12 17H12.01" />
+    </>
+  ),
+  trash: <path {...stroke} d="M4 7H20M9 7V4H15V7M6 7L7 20H17L18 7M10 11V16M14 11V16" />,
+  pause: <path {...stroke} d="M9 6V18M15 6V18" />,
+  image: (
+    <>
+      <path {...stroke} d="M4 5H20V19H4V5Z" />
+      <circle {...stroke} cx="9" cy="10" r="1.5" />
+      <path {...stroke} d="M4 17L9.5 12.5L13 15.5L16 13L20 16.5" />
+    </>
+  ),
+  thumb: <path {...stroke} d="M7 11V20H4V11H7ZM7 11L11 3C12.7 3 13.5 4 13.5 5.5V9H18.5C19.6 9 20.4 10 20.2 11.1L19 18.3C18.8 19.3 18 20 17 20H7" />,
+  rupee: <path {...stroke} d="M7 4H17M7 8.5H17M7 4H10C12.5 4 14 5.8 14 8C14 10.2 12.5 12 10 12H7L15 20" />,
+  checks: <path {...stroke} d="M2.5 12.5L7 17L16 7M12 16L13 17L22 7" />,
+  verified: (
+    <>
+      <path fill="currentColor" d="M12 2L14.4 3.8L17.4 3.6L18.4 6.4L21 8L20.2 11L21 14L18.4 15.6L17.4 18.4L14.4 18.2L12 20L9.6 18.2L6.6 18.4L5.6 15.6L3 14L3.8 11L3 8L5.6 6.4L6.6 3.6L9.6 3.8L12 2Z" />
+      <path fill="none" stroke="#FFB627" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" d="M8.5 11L11 13.5L15.5 9" />
+    </>
+  ),
   home: <path {...stroke} d="M3 11L12 4L21 11M5 9.5V20H10V14H14V20H19V9.5" />,
   filter: <path {...stroke} d="M4 6H20M7 12H17M10 18H14" />,
   camera: (

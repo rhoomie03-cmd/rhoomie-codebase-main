@@ -11,6 +11,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { maskPhone } from "@/lib/phone";
 import { track } from "@/lib/analytics";
 import { safeCall } from "@/lib/safe";
+import { markTourPending } from "@/components/roommates/WelcomeTour";
 
 const RESEND_SECONDS = 30;
 
@@ -64,9 +65,9 @@ function Verify() {
         </span>
         <AuthHeading
           title="You're verified!"
-          subtitle="Your number is confirmed. One last step: tell us which city you're moving in."
+          subtitle="Your number is confirmed, so you'll get the Verified profile badge. Next: tell us which city you're moving in, then build your profile."
         />
-        <ButtonLink href="/choose-city" full>
+        <ButtonLink href="/choose-city?next=/profile/1" full>
           Continue
         </ButtonLink>
       </>
@@ -108,6 +109,7 @@ function Verify() {
       router.replace("/reset-password");
     } else {
       track("signup_completed", { method: "phone" });
+      markTourPending();
       setDone(true);
     }
   }

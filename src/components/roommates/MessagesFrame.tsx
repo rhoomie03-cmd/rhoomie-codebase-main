@@ -72,7 +72,7 @@ export function MessagesFrame({ children }: { children: ReactNode }) {
             </div>
           ) : matches.length === 0 ? (
             <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
-              <Icon name="heart" size={32} className="text-muted" />
+              <Icon name="handshake" size={32} className="text-muted" />
               <p className="text-body-m text-muted">
                 No matches yet. When you and someone else both say hi, your chat shows up here.
               </p>
@@ -101,10 +101,10 @@ export function MessagesFrame({ children }: { children: ReactNode }) {
                         </span>
                         <span className="flex items-center justify-between gap-2">
                           <span className={`truncate text-body-s ${m.unread ? "font-semibold text-ink" : "text-muted"}`}>
-                            {m.last_body ? `${m.last_from_me ? "You: " : ""}${m.last_body}` : "New match! Say hello 👋"}
+                            {m.last_body ? `${m.last_from_me ? "You: " : ""}${m.last_body}` : "You're connected! Say hello 👋"}
                           </span>
                           {m.unread ? (
-                            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-marigold px-1.5 text-overline font-bold text-on-cta">
+                            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-error px-1.5 text-overline font-bold text-on-dark">
                               {m.unread}
                             </span>
                           ) : null}

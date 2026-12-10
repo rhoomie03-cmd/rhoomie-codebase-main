@@ -135,17 +135,56 @@ export function MatchPill({ score, size = "md", suffix = "match" }: { score: num
   );
 }
 
-export function HeartButton({ saved, onToggle, label }: { saved: boolean; onToggle: () => void; label: string }) {
+// Save = bookmark (the heart is gone; connecting uses the handshake).
+export function BookmarkButton({ saved, onToggle, label }: { saved: boolean; onToggle: () => void; label: string }) {
   return (
     <button
       type="button"
       onClick={onToggle}
       aria-pressed={saved}
       aria-label={saved ? `Unsave ${label}` : `Save ${label}`}
+      title={saved ? "Saved" : "Save"}
       className="flex size-8 items-center justify-center rounded-full bg-bg text-teal shadow-e1 transition-colors hover:bg-mist"
     >
-      <Icon name="heart" size={18} className={saved ? "[&_path]:fill-teal" : ""} />
+      <Icon name="bookmark" size={18} className={saved ? "[&_path]:fill-teal" : ""} />
     </button>
+  );
+}
+
+/** Teal badge = confirmed phone number. */
+export function VerifiedBadge({ size = 18 }: { size?: number }) {
+  return (
+    <span className="inline-flex shrink-0 text-teal-deep" title="Verified profile: phone number confirmed" aria-label="Verified profile">
+      <Icon name="verified" size={size} />
+    </span>
+  );
+}
+
+/** Small "Photo verified" chip: the member's selfie matched their profile photos. */
+export function PhotoVerifiedTag({ onDark = false }: { onDark?: boolean }) {
+  return (
+    <span
+      title="Photo verified: a live selfie matched these photos"
+      className={`inline-flex shrink-0 items-center gap-1 self-start rounded-full px-2 py-0.5 text-label-s font-semibold ${
+        onDark ? "bg-bg/15 text-on-dark" : "bg-mist text-teal-deep"
+      }`}
+    >
+      <Icon name="camera" size={12} /> Photo verified
+    </span>
+  );
+}
+
+/** "‹ Back to Discover" pill used at the top of every page. */
+export function BackLink({ href = "/roommates", label = "Back to Discover", onDark = false }: { href?: string; label?: string; onDark?: boolean }) {
+  return (
+    <Link
+      href={href}
+      className={`inline-flex items-center gap-1.5 self-start rounded-full border-[1.5px] px-4 py-2 text-label-s font-semibold transition-colors ${
+        onDark ? "border-bg bg-bg text-teal hover:bg-mist" : "border-teal bg-bg text-teal hover:bg-mist"
+      }`}
+    >
+      <Icon name="back" size={16} /> {label}
+    </Link>
   );
 }
 

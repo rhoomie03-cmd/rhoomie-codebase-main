@@ -28,7 +28,7 @@ export default function PrivacyPage() {
           <li>We collect what you give us to make and run your account and profile, and to keep members safe.</li>
           <li>Other members see your profile card (name, photos, age, neighbourhood, budget and bio), never your phone number, email or exact address.</li>
           <li>We don&apos;t sell your data, and we don&apos;t show you ads based on it.</li>
-          <li>You can see, correct or delete your data. &ldquo;Delete my account&rdquo; in your profile removes it for good.</li>
+          <li>You can see, correct or delete your data. &ldquo;Delete account&rdquo; in Account settings removes it for good.</li>
           <li>Rhoomie is for people aged 18 and over.</li>
         </List>
       </Section>
@@ -41,7 +41,7 @@ export default function PrivacyPage() {
             sign in with Google, we receive your name, email address and Google profile picture from Google.
           </li>
           <li>
-            <strong>Profile:</strong> age, gender, occupation, city, whether you&apos;re looking for a room or a roommate,
+            <strong>Profile:</strong> age, gender, relationship status, occupation, city, whether you&apos;re looking for a room or a roommate,
             the neighbourhood you show others, a short bio, interests, and up to four photos.
           </li>
           <li>
@@ -55,6 +55,16 @@ export default function PrivacyPage() {
           <li>
             <strong>Activity:</strong> people you like, save, match with or block; messages you send in city chatrooms
             and in one-to-one chats; when you were last active.
+          </li>
+          <li>
+            <strong>Selfie check (optional):</strong> if you choose to add one, a selfie we compare automatically with
+            your profile photos to confirm they show you. The comparison uses facial features from the selfie and
+            photos only for this check; we keep the result (match or no match) but not the selfie, which is never
+            shown on your profile and is deleted right after the check.
+          </li>
+          <li>
+            <strong>Reviews and messages to us:</strong> a review you choose to post, and anything you send through Help
+            &amp; contact (your name, email, topic and message).
           </li>
           <li>
             <strong>Reports:</strong> when you report a member or message, the reason you give and what you reported.
@@ -93,9 +103,10 @@ export default function PrivacyPage() {
       <Section title="4. Who can see your data">
         <List>
           <li>
-            <strong>Other members in your city</strong> can see your profile card once you go live: your name, photos, age, gender, occupation, neighbourhood, budget, move-in month, bio, interests and,
-            if you offer a place, its size. They also see a match score and how well your habits line up in each area
-            (for example sleep or cleanliness).
+            <strong>Other members in your city</strong> can see your profile card once you go live: your name, photos, age, gender, relationship status, occupation, neighbourhood, budget, move-in month, bio, interests and,
+            if you offer a place, its size. On your full profile they also see a match score and your answers to the
+            lifestyle questions (for example &ldquo;Before 11 pm&rdquo; for sleep), with how closely each fits theirs.
+            They see whether your phone number is confirmed (the Verified profile badge), never the number itself.
           </li>
           <li>
             <strong>Members of a city chatroom</strong> can see the messages you post there, with your name.
@@ -114,8 +125,8 @@ export default function PrivacyPage() {
           </li>
         </List>
         <p>
-          Your mobile number, email address, password, exact address and your raw lifestyle answers are never shown to
-          other members.
+          Your mobile number, email address, password, exact address and selfie are never shown to other members. When
+          you save (bookmark) someone, they get a notification that you liked their profile.
         </p>
       </Section>
 
@@ -131,6 +142,10 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Cloudflare</strong>: hosting and network security. Handles every request to the website.
+          </li>
+          <li>
+            <strong>Amazon Web Services</strong> (Mumbai region): compares your selfie with your profile photos if you
+            choose the selfie check. AWS doesn&apos;t keep the images after the comparison.
           </li>
           <li>
             <strong>MSG91</strong>: sends the one-time codes to your mobile number by SMS.
@@ -186,9 +201,9 @@ export default function PrivacyPage() {
             <strong>Correct and update it:</strong> most of it you can edit yourself in your profile at any time.
           </li>
           <li>
-            <strong>Delete it:</strong> use <strong>Delete my account</strong> at the bottom of{" "}
-            <Link href="/profile/1" className="font-semibold text-teal hover:underline">
-              your profile
+            <strong>Delete it:</strong> use <strong>Delete account</strong> in{" "}
+            <Link href="/account" className="font-semibold text-teal hover:underline">
+              Account settings
             </Link>
             . This removes your photos, profile, answers, matches, messages and login permanently, and can&apos;t be
             undone. You can also email us to ask for deletion.

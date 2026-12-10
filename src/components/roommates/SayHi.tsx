@@ -123,7 +123,7 @@ const SHARED: Record<string, string> = {
   "Relaxed, both": "a relaxed home",
 };
 
-function MatchDialog({
+export function MatchDialog({
   matchId,
   targetId,
   score,
@@ -139,17 +139,18 @@ function MatchDialog({
   onClose: () => void;
 }) {
   const first = them.name?.split(" ")[0] ?? "They";
-  const [shared, setShared] = useState<string | null>(null);
+  const [shared, setShared] = useState<string[]>([]);
   useEffect(() => {
     fetchReasons(targetId)
-      .then((rs) => {
-        const notes = rs
-          .filter((r) => r.fit === 100)
-          .map((r) => SHARED[r.note])
-          .filter((x): x is string => !!x);
-        setShared(notes.length ? new Intl.ListFormat("en", { type: "conjunction" }).format(notes) : null);
-      })
-      .catch(() => setShared(null));
+      .then((rs) =>
+        setShared(
+          rs
+            .filter((r) => r.fit === 100)
+            .map((r) => SHARED[r.note])
+            .filter((x): x is string => !!x),
+        ),
+      )
+      .catch(() => setShared([]));
   }, [targetId]);
 
   return (
@@ -158,7 +159,7 @@ function MatchDialog({
         className="flex w-full max-w-[520px] flex-col items-center gap-4 rounded-card bg-gradient-teal-hero px-8 py-9 text-center shadow-e3"
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="text-overline font-bold uppercase tracking-wider text-marigold">It&apos;s a match</p>
+        <p className="text-overline font-bold uppercase tracking-wider text-marigold">You&apos;re connected</p>
         <div className="flex items-center">
           <span className="rounded-full ring-[3px] ring-bg">
             <Avatar name={me.name} path={me.photo} size={112} />
@@ -178,9 +179,16 @@ function MatchDialog({
             <MatchPill score={score} suffix="compatible" />
           </span>
         ) : null}
-        <p className="text-body-m text-on-dark-muted">
-          {shared ? `Start with what you share: ${shared}.` : "Say hello and plan a visit. Phone numbers stay hidden until you share them."}
-        </p>
+        {shared.length ? (
+          <div className="flex flex-wrap justify-center gap-2">
+            {shared.map((t) => (
+              <span key={t} className="rounded-full border border-white/25 px-3 py-1 text-label-s font-semibold text-on-dark">
+                {t[0].toUpperCase() + t.slice(1)}
+              </span>
+            ))}
+          </div>
+        ) : null}
+        <p className="text-body-m text-on-dark-muted">Say hello and plan a visit to the flat together. Phone numbers stay hidden until you share them.</p>
         <ButtonLink href={`/messages/${matchId}`} full>
           Send a message <Icon name="send" size={18} />
         </ButtonLink>

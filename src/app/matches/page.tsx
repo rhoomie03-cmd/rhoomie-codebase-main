@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Spinner } from "@/components/Button";
 import { Icon } from "@/components/Icon";
-import { Avatar, Chip } from "@/components/roommates/ui";
+import { Avatar, BackLink, Chip } from "@/components/roommates/ui";
 import { fetchMatches, fetchSaved, type MatchRow, type SavedRow } from "@/lib/roommates";
 
 type Tab = "all" | "new" | "unread" | "saved";
@@ -56,6 +56,7 @@ export default function MatchesPage() {
   return (
     <main className="flex flex-1 flex-col bg-surface px-5 py-8 md:px-10 md:py-12 xl:px-20">
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-7">
+        <BackLink />
         <div className="flex flex-col gap-2">
           <h1 className="text-h2 font-bold text-ink md:text-display-m">Your matches</h1>
           <p className="text-body-l text-muted">
@@ -65,7 +66,7 @@ export default function MatchesPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Show">
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Show">
           {tabs.map((t) => (
             <Chip key={t.id} role="radio" on={tab === t.id} onClick={() => setTab(t.id)}>
               {t.label} · {t.n}
@@ -92,7 +93,9 @@ export default function MatchesPage() {
         ) : null}
 
         <section className="flex flex-col gap-3">
-          <h2 className="text-h4 font-bold text-ink">{tab === "saved" ? "Saved profiles" : "All matches"}</h2>
+          <h2 className="text-h4 font-bold text-ink">
+            {tab === "saved" ? "Saved profiles" : tab === "unread" ? "Unread messages" : tab === "new" ? "New matches" : "All matches"}
+          </h2>
           {tab === "saved" ? (
             saved.length ? (
               <ul className="grid gap-4 lg:grid-cols-2">
@@ -114,7 +117,7 @@ export default function MatchesPage() {
                 })}
               </ul>
             ) : (
-              <Empty text="Tap the heart on someone's card to save them for later." />
+              <Empty text="Tap the bookmark on someone's card to save them for later." />
             )
           ) : list.length ? (
             <ul className="grid gap-4 lg:grid-cols-2">
@@ -210,7 +213,7 @@ function Row({
 function Empty({ text }: { text: string }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-card bg-bg p-10 text-center">
-      <Icon name="heart" size={32} className="text-muted" />
+      <Icon name="handshake" size={32} className="text-muted" />
       <p className="text-body-m text-muted">{text}</p>
       <Link href="/roommates" className="text-label-m font-bold text-teal hover:underline">
         Go to Discover →

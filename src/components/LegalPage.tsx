@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "./Logo";
 import { LEGAL } from "@/lib/legal";
+import { SmartBack } from "./site/PublicChrome";
 
 // Shared layout for /privacy and /terms: plain, readable, works without logging in.
 export function LegalPage({ title, intro, children }: { title: string; intro: ReactNode; children: ReactNode }) {
@@ -20,6 +21,7 @@ export function LegalPage({ title, intro, children }: { title: string; intro: Re
       </header>
       <main className="mx-auto flex w-full max-w-[760px] flex-col gap-8 px-5 py-10 md:px-10 md:py-14">
         <div className="flex flex-col gap-3">
+          <SmartBack />
           <h1 className="text-h2 font-bold tracking-[-0.01em] text-ink">{title}</h1>
           <p className="text-body-s text-muted">Last updated: {LEGAL.updated}</p>
           <div className="text-body-m text-ink">{intro}</div>
