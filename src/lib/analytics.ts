@@ -34,6 +34,7 @@ export type EventName =
   | "visit_proposed"
   | "visit_confirmed"
   | "selfie_submitted"
+  | "selfie_checked"
   | "tour_finished";
 
 type Props = Record<string, string | number | boolean | undefined>;

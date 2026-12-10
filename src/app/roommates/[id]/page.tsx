@@ -7,7 +7,7 @@ import { useMember } from "@/components/app/MemberShell";
 import { Spinner } from "@/components/Button";
 import { Alert, useToast } from "@/components/Alert";
 import { Icon } from "@/components/Icon";
-import { Avatar, BackLink, MatchPill, Photo, Tag } from "@/components/roommates/ui";
+import { Avatar, BackLink, MatchPill, Photo, PhotoVerifiedTag, Tag } from "@/components/roommates/ui";
 import { MatchDialog, SayHiButton } from "@/components/roommates/SayHi";
 import { ConfirmDialog, ReportUserDialog } from "@/components/roommates/Dialogs";
 import { getSupabase } from "@/lib/supabase/client";
@@ -127,9 +127,10 @@ export default function RoommateProfilePage() {
                     <Avatar name={r.full_name} path={null} size={140} />
                   </span>
                 )}
-                {r.verified ? (
+                {r.verified || r.photo_verified ? (
                   <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-ink/60 px-3 py-1.5 text-label-s font-semibold text-on-dark backdrop-blur-sm">
-                    <Icon name="shield" size={14} /> Verified profile
+                    <Icon name={r.photo_verified ? "camera" : "shield"} size={14} />
+                    {r.photo_verified ? "Photo verified" : "Verified profile"}
                   </span>
                 ) : null}
               </div>
@@ -180,6 +181,7 @@ export default function RoommateProfilePage() {
                   .filter(Boolean)
                   .join(" · ")}
               </p>
+              {r.photo_verified ? <PhotoVerifiedTag onDark /> : null}
               <dl className="grid grid-cols-3 divide-x divide-white/20 rounded-card border border-white/20 bg-white/5">
                 {[
                   [offering ? "Rent" : "Budget", rent ?? "Ask"],

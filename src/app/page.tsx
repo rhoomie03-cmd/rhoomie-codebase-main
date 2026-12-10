@@ -37,7 +37,7 @@ const FEATURES: { icon: IconName; title: string; body: string }[] = [
   {
     icon: "shield",
     title: "Verified profiles",
-    body: "Every member confirms their phone number, and can add a quick selfie check. No government ID needed. Look for the teal Verified profile badge.",
+    body: "Every member confirms their phone number, and can add a quick selfie check that matches them to their photos. No government ID needed. Look for the teal Verified profile badge and the Photo verified tag.",
   },
   {
     icon: "pin",
@@ -75,7 +75,7 @@ const STORIES = [
 ];
 
 const SAFETY: { icon: IconName; title: string; body: string }[] = [
-  { icon: "shield", title: "Verified profiles", body: "Phone checks for every member, plus an optional selfie check." },
+  { icon: "shield", title: "Verified profiles", body: "Phone checks for every member, plus an instant selfie-to-photo match." },
   { icon: "pin", title: "Neighbourhood only", body: "Your exact address is never shown." },
   { icon: "flag", title: "Report and block", body: "One tap, reviewed within 24 hours." },
   { icon: "chat", title: "Private chat", body: "No phone numbers until you share them." },

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useMember } from "@/components/app/MemberShell";
-import { Button } from "@/components/Button";
+import { Button, ButtonLink } from "@/components/Button";
 import { Icon, type IconName } from "@/components/Icon";
 import { BackLink } from "@/components/roommates/ui";
 import { signOut } from "@/components/rooms/AppHeader";
@@ -15,7 +15,8 @@ import { track } from "@/lib/analytics";
 
 // Figma "Account settings", "Deactivate confirm", "Delete confirm".
 export default function AccountPage() {
-  const { session } = useMember();
+  const { session, profile } = useMember();
+  const photoOk = profile.selfie_status === "verified";
   const router = useRouter();
   const [dialog, setDialog] = useState<null | "deactivate" | "delete">(null);
   const phone = session.user.phone ? maskPhone(`+${session.user.phone.replace(/^\+/, "")}`) : null;
@@ -32,6 +33,23 @@ export default function AccountPage() {
               <h1 className="text-h2 font-bold text-ink">Account</h1>
               {who ? <p className="text-body-m text-muted">Signed in as {who}</p> : null}
             </div>
+
+            <section className="flex flex-col items-start gap-3 rounded-card border border-line bg-bg p-6">
+              <span className="flex size-10 items-center justify-center rounded-full bg-mist text-teal">
+                <Icon name="camera" size={18} />
+              </span>
+              <h2 className="text-h4 font-bold text-ink">{photoOk ? "Your photos are verified" : "Verify your photos"}</h2>
+              <p className="text-body-m text-muted">
+                {photoOk
+                  ? "Your selfie matched your profile photos, so your profile shows a Photo verified badge. Adding a new photo means verifying again."
+                  : "Take a quick selfie and we'll match it with your profile photos in a few seconds. A match adds a Photo verified badge."}
+              </p>
+              {photoOk ? null : (
+                <ButtonLink href="/profile/verify" variant="secondary" size="medium">
+                  Verify with a selfie <Icon name="camera" size={16} />
+                </ButtonLink>
+              )}
+            </section>
 
             <section className="flex flex-col items-start gap-3 rounded-card border border-line bg-bg p-6">
               <span className="flex size-10 items-center justify-center rounded-full bg-mist text-teal">

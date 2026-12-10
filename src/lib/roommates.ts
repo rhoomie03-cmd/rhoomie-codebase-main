@@ -71,6 +71,8 @@ export type RoommateCard = {
   match_id: number | null;
   saved: boolean;
   verified: boolean;
+  /** Selfie matched the profile photos (automatic face check). */
+  photo_verified?: boolean;
   total?: number;
 };
 

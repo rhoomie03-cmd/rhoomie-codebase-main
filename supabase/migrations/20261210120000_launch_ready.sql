@@ -11,7 +11,8 @@
 --   5. "Why you match" shows the other person's actual answers.
 --   6. Notifications (said hi, liked your profile, you're connected) with read state.
 --   7. Deactivate / reactivate account.
---   8. Optional selfie check (private storage, reviewed by the team).
+--   8. Optional selfie check: automatic face match against the profile photos
+--      (verify-selfie Edge Function + Amazon Rekognition). A match = "Photo verified".
 --   9. Reviews ("Write your experience") and Help & contact messages.
 
 -- ─────────────────────────────────────────────────────────────
@@ -133,7 +134,7 @@ returns table (
   id uuid, full_name text, age int, gender text, occupation text, neighbourhood text,
   city_slug text, photo_path text, budget_min int, budget_max int, move_in date,
   tags text[], score int, i_said_hi boolean, said_hi_to_me boolean, match_id bigint,
-  saved boolean, verified boolean, total bigint
+  saved boolean, verified boolean, photo_verified boolean, total bigint
 )
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -157,6 +158,7 @@ begin
            coalesce(public.lifestyle_tags(p.id), '{}') as tags,
            public.match_score(me, p.id) as score,
            p.went_live_at,
+           coalesce(p.selfie_status = 'verified', false) as photo_ok,
            (coalesce(pr.areas, '{}') && coalesce(my_areas, '{}')) as near
     from public.profiles p
     left join public.preferences pr on pr.user_id = p.id
@@ -188,6 +190,7 @@ begin
          (select m.id from public.matches m where m.user_a = least(me, c.id) and m.user_b = greatest(me, c.id)),
          exists (select 1 from public.saves s where s.user_id = me and s.saved_id = c.id),
          public.is_phone_verified(c.id),
+         c.photo_ok,
          count(*) over ()
   from c
   order by
@@ -210,7 +213,7 @@ returns table (
   budget_min int, budget_max int, areas text[], move_in date, room_type text,
   looking_for text, place_bhk text, place_rent int, place_furnished boolean, place_available date,
   tags text[], score int, i_said_hi boolean, said_hi_to_me boolean, match_id bigint, saved boolean,
-  relationship_status text, verified boolean, last_seen_at timestamptz
+  relationship_status text, verified boolean, photo_verified boolean, last_seen_at timestamptz
 )
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -229,7 +232,8 @@ begin
          (select m.id from public.matches m
            where m.user_a = least(me, p.id) and m.user_b = greatest(me, p.id)),
          exists (select 1 from public.saves s where s.user_id = me and s.saved_id = p.id),
-         p.relationship_status, public.is_phone_verified(p.id), p.last_seen_at
+         p.relationship_status, public.is_phone_verified(p.id), coalesce(p.selfie_status = 'verified', false),
+         p.last_seen_at
   from public.profiles p
   left join public.preferences pr on pr.user_id = p.id
   where p.id = target and p.banned_at is null
@@ -461,10 +465,38 @@ grant execute on function public.reactivate_account() to authenticated;
 -- ─────────────────────────────────────────────────────────────
 -- 8. Optional selfie check. The selfie goes to a private bucket only the
 --    owner can upload to and only admins can open. It is never shown on a profile.
+--    The verify-selfie Edge Function compares it with the profile photos
+--    (Amazon Rekognition), writes the result here with the service role, and
+--    deletes the selfie. A match shows a "Photo verified" badge.
 -- ─────────────────────────────────────────────────────────────
 alter table public.profiles add column if not exists selfie_status text
   check (selfie_status in ('pending', 'verified', 'rejected'));
 alter table public.profiles add column if not exists selfie_submitted_at timestamptz;
+alter table public.profiles add column if not exists photo_verified_at timestamptz;
+alter table public.profiles add column if not exists selfie_similarity real;
+-- Cost guard for the face check: at most 5 tries in 24 hours per member.
+alter table public.profiles add column if not exists selfie_attempts int not null default 0;
+alter table public.profiles add column if not exists selfie_window_start timestamptz;
+
+-- Changing profile photos drops the badge: the new photos haven't been checked.
+create or replace function public.reset_photo_verified()
+returns trigger
+language plpgsql set search_path = ''
+as $$
+begin
+  -- Removing photos keeps the badge; adding or swapping one drops it.
+  if old.selfie_status = 'verified'
+     and not (coalesce(new.photo_paths, '{}') <@ coalesce(old.photo_paths, '{}')) then
+    new.selfie_status := null;
+    new.photo_verified_at := null;
+    new.selfie_similarity := null;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists profiles_reset_photo_verified on public.profiles;
+create trigger profiles_reset_photo_verified before update of photo_paths on public.profiles
+  for each row execute function public.reset_photo_verified();
 
 create or replace function public.submit_selfie()
 returns void

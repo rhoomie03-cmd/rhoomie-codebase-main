@@ -6,7 +6,7 @@ import { useMember } from "@/components/app/MemberShell";
 import { Button, Spinner } from "@/components/Button";
 import { useToast } from "@/components/Alert";
 import { Icon } from "@/components/Icon";
-import { Avatar, BookmarkButton, Chip, MatchPill, Tag, VerifiedBadge } from "@/components/roommates/ui";
+import { Avatar, BookmarkButton, Chip, MatchPill, PhotoVerifiedTag, Tag, VerifiedBadge } from "@/components/roommates/ui";
 import { WelcomeTour } from "@/components/roommates/WelcomeTour";
 import { SayHiButton } from "@/components/roommates/SayHi";
 import { track } from "@/lib/analytics";
@@ -419,6 +419,11 @@ function Card({
             {r.verified ? <VerifiedBadge /> : null}
           </Link>
           <p className="text-body-s text-muted">{[r.occupation, r.neighbourhood].filter(Boolean).join(" · ") || "Rhoomie member"}</p>
+          {r.photo_verified ? (
+            <span className="self-start">
+              <PhotoVerifiedTag />
+            </span>
+          ) : null}
         </div>
         <div className="flex flex-wrap gap-1.5">
           {r.tags.slice(0, 2).map((t) => (

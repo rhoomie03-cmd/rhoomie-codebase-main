@@ -57,8 +57,10 @@ export default function PrivacyPage() {
             and in one-to-one chats; when you were last active.
           </li>
           <li>
-            <strong>Selfie check (optional):</strong> if you choose to add one, a selfie our team compares with your
-            profile photos. It&apos;s kept privately, never shown on your profile, and deleted after the check.
+            <strong>Selfie check (optional):</strong> if you choose to add one, a selfie we compare automatically with
+            your profile photos to confirm they show you. The comparison uses facial features from the selfie and
+            photos only for this check; we keep the result (match or no match) but not the selfie, which is never
+            shown on your profile and is deleted right after the check.
           </li>
           <li>
             <strong>Reviews and messages to us:</strong> a review you choose to post, and anything you send through Help
@@ -140,6 +142,10 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Cloudflare</strong>: hosting and network security. Handles every request to the website.
+          </li>
+          <li>
+            <strong>Amazon Web Services</strong> (Mumbai region): compares your selfie with your profile photos if you
+            choose the selfie check. AWS doesn&apos;t keep the images after the comparison.
           </li>
           <li>
             <strong>MSG91</strong>: sends the one-time codes to your mobile number by SMS.

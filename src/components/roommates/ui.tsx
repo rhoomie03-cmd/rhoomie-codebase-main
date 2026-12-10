@@ -160,6 +160,20 @@ export function VerifiedBadge({ size = 18 }: { size?: number }) {
   );
 }
 
+/** Small "Photo verified" chip: the member's selfie matched their profile photos. */
+export function PhotoVerifiedTag({ onDark = false }: { onDark?: boolean }) {
+  return (
+    <span
+      title="Photo verified: a live selfie matched these photos"
+      className={`inline-flex shrink-0 items-center gap-1 self-start rounded-full px-2 py-0.5 text-label-s font-semibold ${
+        onDark ? "bg-bg/15 text-on-dark" : "bg-mist text-teal-deep"
+      }`}
+    >
+      <Icon name="camera" size={12} /> Photo verified
+    </span>
+  );
+}
+
 /** "‹ Back to Discover" pill used at the top of every page. */
 export function BackLink({ href = "/roommates", label = "Back to Discover", onDark = false }: { href?: string; label?: string; onDark?: boolean }) {
   return (
