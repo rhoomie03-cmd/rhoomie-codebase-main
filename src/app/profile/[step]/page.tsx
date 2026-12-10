@@ -15,6 +15,7 @@ import { track } from "@/lib/analytics";
 import {
   fetchLifestyle,
   fetchPreferences,
+  moveInRange,
   GENDER_LABEL,
   RELATIONSHIP_LABEL,
   type Relationship,
@@ -392,6 +393,9 @@ function BudgetStep() {
   async function save(e: FormEvent) {
     e.preventDefault();
     if (!areas.length) return setError("Pick at least one neighbourhood.");
+    const range = moveInRange();
+    if (moveIn && (moveIn < range.min || moveIn > range.max))
+      return setError("Pick a move-in date between today and two years from now.");
     setBusy(true);
     const sb = getSupabase();
     const prefs = await safeCall(() =>
@@ -491,7 +495,14 @@ function BudgetStep() {
         <AreaPicker city={profile.city_slug} cityName={cityName} areas={areas} onChange={setAreas} />
 
         <Field label="Move-in date" icon="calendar" htmlFor="f-move">
-          <input id="f-move" type="date" className={inputCls} value={moveIn} onChange={(e) => setMoveIn(e.target.value)} />
+          <input
+            id="f-move"
+            type="date"
+            className={inputCls}
+            value={moveIn}
+            {...moveInRange()}
+            onChange={(e) => setMoveIn(e.target.value)}
+          />
         </Field>
 
         {offering ? (

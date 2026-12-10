@@ -421,20 +421,41 @@ export const GENDER_LABEL: Record<Gender, string> = {
   "prefer-not": "Prefer not to say",
 };
 
+/** The budget slider tops out here; a saved maximum at or above it means "no upper limit". */
+export const BUDGET_TOP = 35000;
+
+/** "₹12–18k", or "₹12k+" when the maximum is the slider's top ("35k+"). */
 export function formatBudget(min: number | null, max: number | null) {
   if (min == null || max == null) return null;
   const k = (n: number) => `${Math.round(n / 100) / 10}`;
+  if (max >= BUDGET_TOP) return `₹${k(min)}k+`;
   return `₹${k(min)}–${k(max)}k`;
 }
 
-/** "15 Feb", or "15 Feb 2028" when it isn't this year. */
+const ordinal = (n: number) =>
+  n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "16th Feb, 2026". Missing or impossible dates (e.g. year 3 typed by mistake) read "Flexible". */
 export function formatMoveIn(d: string | null) {
   if (!d) return "Flexible";
   // A plain date ("2027-02-15") is read as local time so it never slips a day.
   const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d}T00:00:00` : d);
   if (Number.isNaN(date.getTime())) return "Flexible";
-  const sameYear = date.getFullYear() === new Date().getFullYear();
-  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) });
+  const y = date.getFullYear();
+  if (y < 2020 || y > 2100) return "Flexible";
+  const day = date.getDate();
+  return `${day}${ordinal(day)} ${MONTHS[date.getMonth()]}, ${y}`;
+}
+
+/** Move-in dates members can pick: today up to two years ahead (YYYY-MM-DD). */
+export function moveInRange() {
+  const iso = (dt: Date) =>
+    `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+  const now = new Date();
+  const later = new Date(now);
+  later.setFullYear(now.getFullYear() + 2);
+  return { min: iso(now), max: iso(later) };
 }
 
 // Plain-English labels for the "Why you match" card. The database sends short
