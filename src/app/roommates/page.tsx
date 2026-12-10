@@ -283,7 +283,7 @@ function FilterPanel({
           </Chip>
         ))}
       </Group>
-      {/* Gender and drinking take one choice; every other filter takes several. */}
+      {/* Gender, relationship status, drinking and pets take one choice; neighbourhood and lifestyle take several. */}
       <Group label="Gender">
         <Chip small role="radio" on={filters.gender === "woman"} onClick={() => onChange({ ...filters, gender: "woman" })}>Women</Chip>
         <Chip small role="radio" on={filters.gender === "man"} onClick={() => onChange({ ...filters, gender: "man" })}>Men</Chip>
@@ -291,10 +291,19 @@ function FilterPanel({
       </Group>
       <Group label="Relationship status">
         {(Object.keys(RELATIONSHIP_LABEL) as Relationship[]).map((r) => (
-          <Chip small key={r} on={!!filters.relationship?.includes(r)} onClick={() => onChange({ ...filters, relationship: toggle(filters.relationship, r) })}>
+          <Chip
+            small
+            role="radio"
+            key={r}
+            on={filters.relationship?.[0] === r}
+            onClick={() => onChange({ ...filters, relationship: [r] })}
+          >
             {RELATIONSHIP_LABEL[r]}
           </Chip>
         ))}
+        <Chip small role="radio" on={!filters.relationship?.length} onClick={() => onChange({ ...filters, relationship: undefined })}>
+          Any
+        </Chip>
       </Group>
       <Group label="Drinking">
         <Chip small role="radio" on={!filters.drinking} onClick={() => onChange({ ...filters, drinking: undefined })}>Any</Chip>
@@ -305,10 +314,13 @@ function FilterPanel({
       </Group>
       <Group label="Pets">
         {PETS.map(([v, label]) => (
-          <Chip small key={v} on={!!filters.pets?.includes(v)} onClick={() => onChange({ ...filters, pets: toggle(filters.pets, v) })}>
+          <Chip small role="radio" key={v} on={filters.pets?.[0] === v} onClick={() => onChange({ ...filters, pets: [v] })}>
             {label}
           </Chip>
         ))}
+        <Chip small role="radio" on={!filters.pets?.length} onClick={() => onChange({ ...filters, pets: undefined })}>
+          Any
+        </Chip>
       </Group>
       <Group label="Lifestyle">
         <Chip small on={!!filters.early} onClick={() => onChange({ ...filters, early: !filters.early })}>Early riser</Chip>
@@ -324,11 +336,6 @@ const PETS: [PetsFilter, string][] = [
   ["none", "Doesn't have pets"],
   ["fine", "Fine with pets"],
 ];
-
-function toggle<T>(list: T[] | undefined, v: T): T[] {
-  const l = list ?? [];
-  return l.includes(v) ? l.filter((x) => x !== v) : [...l, v];
-}
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (

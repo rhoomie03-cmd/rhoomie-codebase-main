@@ -132,23 +132,18 @@ function Stars() {
   );
 }
 
+// Native <details>: opens and closes even before the page's JavaScript has loaded.
 function FaqItem({ q, a }: { q: string; a: string }) {
-  const [open, setOpen] = useState(false);
   return (
-    <div className="w-full rounded-[16px] border border-line bg-bg transition-shadow duration-300 hover:shadow-e1">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
-      >
+    <details className="group w-full rounded-[16px] border border-line bg-bg transition-shadow duration-300 hover:shadow-e1">
+      <summary className="flex w-full cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 text-left [&::-webkit-details-marker]:hidden">
         <span className="text-h4 font-bold text-ink">{q}</span>
-        <span className={`shrink-0 text-teal transition-transform ${open ? "rotate-45" : ""}`}>
+        <span className="shrink-0 text-teal transition-transform group-open:rotate-45">
           <Icon name="plus" size={22} />
         </span>
-      </button>
-      {open ? <p className="px-6 pb-5 text-body-m text-muted">{a}</p> : null}
-    </div>
+      </summary>
+      <p className="px-6 pb-5 text-body-m text-muted">{a}</p>
+    </details>
   );
 }
 
