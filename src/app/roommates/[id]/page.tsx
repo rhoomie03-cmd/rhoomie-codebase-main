@@ -77,7 +77,6 @@ export default function RoommateProfilePage() {
   const photos = r.photo_paths ?? [];
   const current = photos[photo];
   const first = r.full_name?.split(" ")[0] ?? "them";
-  const moving = r.move_in ? `Moving in ${formatMoveIn(r.move_in)}` : null;
   // Lifestyle tags and interests, without duplicates.
   const tags = [...new Set([...r.tags, ...(r.interests ?? [])])];
   const offering = r.looking_for === "roommate" && !!r.place_bhk;

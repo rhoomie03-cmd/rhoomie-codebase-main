@@ -103,7 +103,7 @@ export default function TermsPage() {
 
       <Section title="9. Ending your account">
         <p>
-          You can leave whenever you want with <strong>Delete my account</strong> in your profile. This permanently
+          You can leave whenever you want with <strong>Delete account</strong> in Account settings, or pause it any time with <strong>Deactivate account</strong>. This permanently
           deletes your account and data as described in our Privacy Policy. We may suspend or close your account if you
           break these terms, if the law requires it, or if we stop running Rhoomie, and we&apos;ll tell you where we
           reasonably can.

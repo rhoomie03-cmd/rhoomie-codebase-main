@@ -156,7 +156,8 @@ export default function Home() {
   const [reviewOpen, setReviewOpen] = useState(false);
   useEffect(() => {
     track("landing_viewed");
-    // Footer "Write a review" link opens the form (/?review=1#stories).
+    // Footer "Write a review" link opens the form (/?review=1#stories). The URL is only known in the browser.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (new URLSearchParams(window.location.search).get("review")) setReviewOpen(true);
   }, []);
 

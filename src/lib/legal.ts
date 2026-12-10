@@ -18,5 +18,5 @@ export const LEGAL = {
   /** City whose courts handle disputes under the Terms. */
   courtsCity: "Hyderabad, Telangana",
   /** Date these versions take effect. Update it whenever the text changes. */
-  updated: "9 December 2026",
+  updated: "7 December 2026",
 };
