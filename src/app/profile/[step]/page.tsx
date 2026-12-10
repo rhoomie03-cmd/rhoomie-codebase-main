@@ -8,16 +8,16 @@ import { Button, Spinner } from "@/components/Button";
 import { Alert, useToast } from "@/components/Alert";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, Chip, ChipGroup, Photo, Stepper } from "@/components/roommates/ui";
-import { ConfirmDialog } from "@/components/roommates/Dialogs";
 import { RequiredMark } from "@/components/TextField";
 import { getSupabase } from "@/lib/supabase/client";
 import { friendly, safeCall } from "@/lib/safe";
 import { track } from "@/lib/analytics";
 import {
-  deleteMyAccount,
   fetchLifestyle,
   fetchPreferences,
   GENDER_LABEL,
+  RELATIONSHIP_LABEL,
+  type Relationship,
   removePhoto,
   uploadPhoto,
   type Gender,
@@ -27,8 +27,8 @@ import {
 import { canonicalArea, cityAreas, POPULAR_COUNT, searchAreas } from "@/lib/areas";
 
 // Figma "Profile 1 · Basics", "Profile 2 · Lifestyle", "Profile 3 · Budget & area",
-// "Profile 4 · Photos & bio". Each step saves on its own, so people can stop
-// ("Save and exit") and come back later.
+// "Profile 4 · Photos & bio". Each step saves on its own, so people can leave
+// ("Go to Discover", progress saved, still signed in) and come back later.
 export default function ProfileStepPage() {
   const { step } = useParams<{ step: string }>();
   const n = Number(step);
@@ -51,45 +51,7 @@ export default function ProfileStepPage() {
       <div className="w-full max-w-[720px] rounded-card bg-bg p-6 shadow-e2 md:p-10">
         {n === 1 ? <Basics /> : n === 2 ? <LifestyleStep /> : n === 3 ? <BudgetStep /> : <PhotosStep />}
       </div>
-      {n === 1 ? <DeleteAccount /> : null}
     </main>
-  );
-}
-
-// "Blocked profiles" link, and "Delete my account": removes the profile, photos, answers, matches, chats and the login.
-function DeleteAccount() {
-  const { session } = useMember();
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <div className="flex flex-col items-center gap-2">
-      <Link href="/blocked" className="text-label-m font-semibold text-teal hover:underline">
-        Blocked profiles
-      </Link>
-      <button type="button" onClick={() => setOpen(true)} className="text-label-m font-semibold text-error hover:underline">
-        Delete my account
-      </button>
-      {error ? <p className="text-body-s text-error">{error}</p> : null}
-      {open ? (
-        <ConfirmDialog
-          title="Delete your account?"
-          body="This permanently deletes your profile, photos, answers, matches and messages, and your login. It can't be undone."
-          confirm="Delete for good"
-          onClose={() => setOpen(false)}
-          onConfirm={async () => {
-            try {
-              await deleteMyAccount(session.user.id);
-              track("account_deleted");
-              router.replace("/");
-            } catch (e) {
-              setOpen(false);
-              setError(friendly(e instanceof Error ? e.message : String(e)));
-            }
-          }}
-        />
-      ) : null}
-    </div>
   );
 }
 
@@ -98,6 +60,9 @@ function StepHeading({ title, subtitle }: { title: string; subtitle: string }) {
     <div className="mb-7 flex flex-col gap-3">
       <h1 className="text-h2 font-bold text-ink">{title}</h1>
       <p className="text-body-m text-muted">{subtitle}</p>
+      <p className="text-body-s text-muted">
+        Fields marked <span className="text-error">*</span> are required.
+      </p>
     </div>
   );
 }
@@ -114,7 +79,7 @@ function StepFooter({ n, busy, label, disabled }: { n: number; busy: boolean; la
         </Link>
       ) : (
         <Link
-          href="/home"
+          href="/roommates"
           className="rounded-field border-[1.5px] border-teal px-5 py-[9px] text-button font-bold text-teal hover:bg-mist"
         >
           Back
@@ -174,6 +139,7 @@ function Basics() {
   const [city, setCity] = useState(profile.city_slug ?? "");
   const [occupation, setOccupation] = useState(profile.occupation ?? "");
   const [lookingFor, setLookingFor] = useState<MyProfile["looking_for"]>(profile.looking_for);
+  const [relationship, setRelationship] = useState<Relationship | null>(profile.relationship_status);
   const [photos, setPhotos] = useState<string[]>(profile.photo_paths ?? []);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -207,7 +173,7 @@ function Basics() {
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    if (!name.trim() || !age || ageBad || !gender || !city || !occupation.trim() || !lookingFor) {
+    if (!name.trim() || !age || ageBad || !gender || !city || !occupation.trim() || !lookingFor || !relationship) {
       setError(ageBad ? "Rhoomie is for people 18 and over." : "Please fill in every field and choose what you're looking for.");
       return;
     }
@@ -222,6 +188,7 @@ function Basics() {
           city_slug: city,
           occupation: occupation.trim().slice(0, 60),
           looking_for: lookingFor,
+          relationship_status: relationship,
         })
         .eq("id", session.user.id),
     );
@@ -259,7 +226,7 @@ function Basics() {
           <Field label="Full name" icon="user" htmlFor="f-name" required>
             <input id="f-name" className={inputCls} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" />
           </Field>
-          <Field label="Age" icon="user" htmlFor="f-age" required>
+          <Field label="Age" icon="calendar" htmlFor="f-age" required>
             <input
               id="f-age"
               className={inputCls}
@@ -307,8 +274,19 @@ function Basics() {
           value={lookingFor}
           onChange={setLookingFor}
         />
+        <ChipGroup<Relationship>
+          label="Relationship status"
+          required
+          options={(Object.keys(RELATIONSHIP_LABEL) as Relationship[]).map((r) => ({ value: r, label: RELATIONSHIP_LABEL[r] }))}
+          value={relationship}
+          onChange={setRelationship}
+        />
       </div>
-      <StepFooter n={1} busy={busy} disabled={uploading} />
+      <StepFooter
+        n={1}
+        busy={busy}
+        disabled={uploading || !name.trim() || !age || ageBad || !gender || !city || !occupation.trim() || !lookingFor || !relationship}
+      />
     </form>
   );
 }
@@ -320,8 +298,8 @@ const LIFESTYLE_Q: { key: keyof Lifestyle; label: string; options: { value: stri
   { key: "food", label: "Food at home", options: [{ value: "veg", label: "Vegetarian" }, { value: "egg", label: "Eggetarian" }, { value: "non-veg", label: "Non-vegetarian" }, { value: "vegan", label: "Vegan" }] },
   { key: "guests", label: "Guests over", options: [{ value: "rarely", label: "Rarely" }, { value: "weekends", label: "Weekends" }, { value: "often", label: "Often" }] },
   { key: "smoking", label: "Smoking", options: [{ value: "no", label: "No" }, { value: "outside", label: "Outside only" }, { value: "yes", label: "Yes" }] },
-  { key: "drinking", label: "Drinking", options: [{ value: "no", label: "No" }, { value: "occasionally", label: "Occasionally" }, { value: "socially", label: "Socially" }] },
-  { key: "pets", label: "Pets", options: [{ value: "love", label: "Love them" }, { value: "allergic", label: "Allergic" }, { value: "have", label: "Have one" }, { value: "none", label: "Don't have pets" }] },
+  { key: "drinking", label: "Drinking", options: [{ value: "no", label: "No" }, { value: "occasionally", label: "Occasionally" }, { value: "regularly", label: "Regularly" }] },
+  { key: "pets", label: "Pets", options: [{ value: "love", label: "Love them" }, { value: "allergic", label: "Allergic" }, { value: "have", label: "Have one" }, { value: "none", label: "Don't have" }] },
 ];
 
 function LifestyleStep() {
@@ -371,7 +349,7 @@ function LifestyleStep() {
           />
         ))}
       </div>
-      <StepFooter n={2} busy={busy} />
+      <StepFooter n={2} busy={busy} disabled={missing > 0} />
     </form>
   );
 }
@@ -536,7 +514,7 @@ function BudgetStep() {
           <p>Others only see your neighbourhood. Your exact address is never shown unless you share it in a chat.</p>
         </div>
       </div>
-      <StepFooter n={3} busy={busy} />
+      <StepFooter n={3} busy={busy} disabled={!areas.length} />
     </form>
   );
 }
@@ -757,7 +735,8 @@ function PhotosStep() {
     if (live.error) return setError(live.error);
     track("profile_live");
     await refresh();
-    router.push("/profile/live");
+    // Optional selfie check comes after photos (can be skipped), then "You're live".
+    router.push("/profile/verify");
   }
 
   return (
@@ -835,7 +814,12 @@ function PhotosStep() {
           </div>
         </div>
       </div>
-      <StepFooter n={4} busy={busy} disabled={uploading} label={profile.is_live ? "Save changes" : "Publish profile"} />
+      <StepFooter
+        n={4}
+        busy={busy}
+        disabled={uploading || photos.length < 2 || bio.trim().length < 10}
+        label={profile.is_live ? "Save changes" : "Publish profile"}
+      />
     </form>
   );
 }

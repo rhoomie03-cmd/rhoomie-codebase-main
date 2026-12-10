@@ -1,25 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ButtonLink } from "@/components/Button";
-import { Logo } from "@/components/Logo";
+import { Button, ButtonLink } from "@/components/Button";
 import { Icon, type IconName } from "@/components/Icon";
-import { MatchPill, Tag } from "@/components/roommates/ui";
+import { MatchPill, Tag, VerifiedBadge } from "@/components/roommates/ui";
+import { PublicFooter, PublicHeader } from "@/components/site/PublicChrome";
+import { ReviewDialog } from "@/components/site/ReviewDialog";
 import { track } from "@/lib/analytics";
-import { LEGAL } from "@/lib/legal";
 
 // Figma "D · Landing" / "T · Landing" (Website Functioning page), with the
-// "Hero video" component from the Design system page: three scenes that
-// cross-fade with a slow zoom behind the hero text.
+// "Hero video" component from the Design system page: scenes of friends at home
+// that slowly loop (cross-fade and drift) behind the hero text.
 
-const NAV = [
-  { href: "#how", label: "How it works" },
-  { href: "/roommates", label: "Find roommates" },
-  { href: "#safety", label: "Safety" },
-  { href: "#stories", label: "Stories" },
-  { href: "#faq", label: "FAQ" },
-];
+// Cards and sections lift slightly on hover.
+const LIFT = "transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-1 hover:shadow-e2 motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 
 const STATS = [
   { n: "48k+", label: "verified members" },
@@ -43,7 +37,7 @@ const FEATURES: { icon: IconName; title: string; body: string }[] = [
   {
     icon: "shield",
     title: "Verified profiles",
-    body: "Every member confirms their phone number and a government ID before going live. Look for the teal Verified profile badge.",
+    body: "Every member confirms their phone number, and can add a quick selfie check. No government ID needed. Look for the teal Verified profile badge.",
   },
   {
     icon: "pin",
@@ -63,25 +57,25 @@ const STORIES = [
   {
     quote: "“Meghna and I matched at 94% and it shows. Same sleep schedule, same love for filter coffee. Eight months in, zero fights about dishes.”",
     name: "Kabir Sethi",
-    line: "Software engineer · Pune · Verified profile",
+    line: "Software engineer · Pune",
     photo: "/landing/story-kabir.png",
   },
   {
     quote: "“I moved from Lucknow knowing nobody. Sneha's profile said ‘plants, quiet weekdays, loud Sundays’. That was exactly me.”",
     name: "Diya Rao",
-    line: "Marketing associate · Bengaluru · Verified profile",
+    line: "Marketing associate · Bengaluru",
     photo: "/landing/story-diya.png",
   },
   {
     quote: "“The location privacy sold me. Nobody saw my address until we'd chatted for a week and met at a café.”",
     name: "Meghna Iyer",
-    line: "Data analyst · Bengaluru · Verified profile",
+    line: "Data analyst · Bengaluru",
     photo: "/landing/story-meghna.png",
   },
 ];
 
 const SAFETY: { icon: IconName; title: string; body: string }[] = [
-  { icon: "shield", title: "Verified profiles", body: "Phone and government ID checks for every member." },
+  { icon: "shield", title: "Verified profiles", body: "Phone checks for every member, plus an optional selfie check." },
   { icon: "pin", title: "Neighbourhood only", body: "Your exact address is never shown." },
   { icon: "flag", title: "Report and block", body: "One tap, reviewed within 24 hours." },
   { icon: "chat", title: "Private chat", body: "No phone numbers until you share them." },
@@ -89,10 +83,13 @@ const SAFETY: { icon: IconName; title: string; body: string }[] = [
 
 const FAQ = [
   {
-    q: "How does Rhoomie verify people?",
-    a: "Every member confirms their mobile number with a one-time code before they can join. Profiles that pass our checks show the teal Verified profile badge.",
+    q: "Do I need a government ID?",
+    a: "No. No government ID is needed. Every member confirms their mobile number with a one-time code, and that's what the teal Verified profile badge means. You can also add an optional selfie check.",
   },
-  { q: "Is Rhoomie free?", a: "Yes. Creating a profile, seeing your matches and chatting are all free." },
+  {
+    q: "Is Rhoomie free to use?",
+    a: "Yes, Rhoomie is completely free. Creating a profile, seeing your matches, chatting and planning visits cost nothing.",
+  },
   {
     q: "Who can see my location?",
     a: "Other members only see the neighbourhoods you pick, never your exact address. You decide if and when to share more in a private chat.",
@@ -135,18 +132,10 @@ function Stars() {
   );
 }
 
-function VerifiedBadge() {
-  return (
-    <span className="inline-flex size-[18px] items-center justify-center rounded-full bg-teal-deep text-on-dark" aria-label="Verified profile">
-      <Icon name="check" size={12} />
-    </span>
-  );
-}
-
 function FaqItem({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="w-full rounded-[16px] border border-line bg-bg">
+    <div className="w-full rounded-[16px] border border-line bg-bg transition-shadow duration-300 hover:shadow-e1">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -164,31 +153,16 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 }
 
 export default function Home() {
-  useEffect(() => track("landing_viewed"), []);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  useEffect(() => {
+    track("landing_viewed");
+    // Footer "Write a review" link opens the form (/?review=1#stories).
+    if (new URLSearchParams(window.location.search).get("review")) setReviewOpen(true);
+  }, []);
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
-      {/* Nav */}
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-bg px-5 md:h-20 md:px-10 xl:px-20">
-        <Logo />
-        <nav className="hidden items-center gap-9 text-label-m font-semibold text-ink lg:flex" aria-label="Main">
-          {NAV.map((n) => (
-            <Link key={n.label} href={n.href} className="hover:text-teal">
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="flex items-center gap-2 md:gap-3 [&_a]:whitespace-nowrap">
-          <span className="hidden sm:contents">
-            <ButtonLink href="/login" variant="ghost" size="medium">
-              Log in
-            </ButtonLink>
-          </span>
-          <ButtonLink href="/signup" size="medium">
-            Sign up free
-          </ButtonLink>
-        </div>
-      </header>
+      <PublicHeader />
 
       <main>
         {/* Hero */}
@@ -226,7 +200,7 @@ export default function Home() {
             <div className="flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/landing/hero-faces.png" alt="" width={114} height={36} className="h-9 w-[114px]" />
-              <p className="text-body-s text-on-dark-muted">Loved in Hyderabad, Bangalore, Pune, Delhi NCR, Chennai and Mumbai</p>
+              <p className="text-body-s text-on-dark-muted">Loved in Bengaluru, Pune, Mumbai and Delhi</p>
             </div>
           </div>
           <div className="absolute bottom-8 right-5 hidden items-center gap-3 rounded-[20px] bg-bg px-[18px] py-3.5 shadow-e3 md:flex xl:right-20">
@@ -260,7 +234,7 @@ export default function Home() {
           </div>
           <div className="grid gap-6 md:grid-cols-3">
             {STEPS.map((s, i) => (
-              <div key={s.title} className="flex flex-col gap-3.5 rounded-card bg-surface p-7">
+              <div key={s.title} className={`flex flex-col gap-3.5 rounded-card bg-surface p-7 ${LIFT}`}>
                 <div className="flex items-center gap-3">
                   <span className="flex size-11 items-center justify-center rounded-full bg-marigold text-h4 font-bold text-on-cta">
                     {i + 1}
@@ -282,7 +256,7 @@ export default function Home() {
           </div>
           <div className="grid gap-6 md:grid-cols-3">
             {FEATURES.map((f) => (
-              <div key={f.title} className="flex flex-col gap-3.5 rounded-card border border-line bg-bg p-7">
+              <div key={f.title} className={`flex flex-col gap-3.5 rounded-card border border-line bg-bg p-7 ${LIFT}`}>
                 <span className="flex size-[52px] items-center justify-center rounded-[16px] bg-gradient-to-br from-marigold-soft to-mist text-teal">
                   <Icon name={f.icon} size={26} />
                 </span>
@@ -306,7 +280,7 @@ export default function Home() {
           </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {PEOPLE.map((p) => (
-              <article key={p.name} className="flex flex-col overflow-hidden rounded-[20px] border border-line bg-bg shadow-e1">
+              <article key={p.name} className={`flex flex-col overflow-hidden rounded-[20px] border border-line bg-bg shadow-e1 ${LIFT}`}>
                 <div className="relative h-[260px] shrink-0 overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={p.photo} alt="" className="absolute inset-0 size-full object-cover object-top" />
@@ -314,7 +288,7 @@ export default function Home() {
                     <MatchPill score={p.score} size="lg" />
                   </span>
                   <span className="absolute right-3.5 top-3.5 rounded-full bg-bg p-2 text-teal">
-                    <Icon name="heart" size={18} />
+                    <Icon name="bookmark" size={18} />
                   </span>
                 </div>
                 <div className="flex flex-1 flex-col gap-2.5 px-[18px] pb-[18px] pt-4">
@@ -347,13 +321,18 @@ export default function Home() {
           id="stories"
           className="flex scroll-mt-20 flex-col gap-8 bg-gradient-to-br from-marigold-soft to-mist px-5 py-20 md:px-10 md:py-24 xl:px-20"
         >
-          <div className="flex flex-col gap-3">
-            <Overline>Stories</Overline>
-            <SectionTitle>Roommates who found home</SectionTitle>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-col gap-3">
+              <Overline>Stories</Overline>
+              <SectionTitle>Roommates who found home</SectionTitle>
+            </div>
+            <Button variant="secondary" size="medium" onClick={() => setReviewOpen(true)}>
+              Write your experience <Icon name="edit" size={16} />
+            </Button>
           </div>
           <div className="grid items-start gap-6 md:grid-cols-3">
             {STORIES.map((s) => (
-              <figure key={s.name} className="flex flex-col gap-5 rounded-card bg-bg p-7 shadow-e2">
+              <figure key={s.name} className={`flex flex-col gap-5 rounded-card bg-bg p-7 shadow-e1 ${LIFT}`}>
                 <Stars />
                 <blockquote className="text-body-l text-ink">{s.quote}</blockquote>
                 <figcaption className="flex items-center gap-3">
@@ -362,6 +341,9 @@ export default function Home() {
                   <span className="flex flex-col gap-0.5">
                     <span className="text-label-m font-semibold text-ink">{s.name}</span>
                     <span className="text-body-s text-muted">{s.line}</span>
+                    <span className="flex items-center gap-1 text-label-s font-semibold text-teal">
+                      <VerifiedBadge size={14} /> Verified profile
+                    </span>
                   </span>
                 </figcaption>
               </figure>
@@ -383,7 +365,7 @@ export default function Home() {
           </div>
           <div className="grid flex-1 gap-4 sm:grid-cols-2">
             {SAFETY.map((s) => (
-              <div key={s.title} className="flex flex-col gap-2 rounded-[20px] bg-white/8 p-5">
+              <div key={s.title} className="flex flex-col gap-2 rounded-[20px] bg-white/8 p-5 transition-[transform,background-color] duration-300 hover:-translate-y-1 hover:bg-white/12 motion-reduce:hover:translate-y-0">
                 <Icon name={s.icon} size={24} className="text-marigold" />
                 <h3 className="text-h4 font-bold text-on-dark">{s.title}</h3>
                 <p className="text-body-s text-on-dark-muted">{s.body}</p>
@@ -407,7 +389,7 @@ export default function Home() {
 
         {/* CTA band */}
         <section className="px-5 pb-20 md:px-10 md:pb-24 xl:px-20">
-          <div className="flex flex-col items-start gap-6 rounded-[32px] bg-gradient-to-br from-teal-deep to-[#0e8a82] p-8 md:flex-row md:items-center md:justify-between md:p-16">
+          <div className="flex flex-col items-start gap-6 rounded-[32px] bg-gradient-to-br transition-transform duration-300 hover:-translate-y-1 motion-reduce:hover:translate-y-0 from-teal-deep to-[#0e8a82] p-8 md:flex-row md:items-center md:justify-between md:p-16">
             <div className="flex flex-col gap-3">
               <h2 className="text-h2 font-extrabold tracking-[-0.01em] text-on-dark md:text-display-m">
                 Your next home starts with the right person.
@@ -421,33 +403,8 @@ export default function Home() {
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="flex flex-col gap-10 bg-teal-deep px-5 pb-8 pt-16 md:px-10 md:pt-[72px] xl:px-20">
-        <div className="flex flex-col justify-between gap-10 md:flex-row">
-          <div className="flex max-w-[360px] flex-col gap-4">
-            <Logo reverse />
-            <p className="text-body-s text-on-dark-muted">Roommate matching for India&apos;s cities. Made in Bengaluru.</p>
-          </div>
-          <div className="flex flex-wrap gap-x-[72px] gap-y-6">
-            {[
-              { title: "Product", links: [["How it works", "#how"], ["Find roommates", "/roommates"], ["Safety", "#safety"], ["Stories", "#stories"]] },
-              { title: "Help", links: [["FAQ", "#faq"], ["Log in", "/login"], ["Sign up", "/signup"]] },
-              { title: "Legal", links: [["Privacy Policy", "/privacy"], ["Terms of Service", "/terms"]] },
-            ].map((col) => (
-              <div key={col.title} className="flex flex-col gap-3">
-                <p className="text-label-m font-semibold text-on-dark">{col.title}</p>
-                {col.links.map(([label, href]) => (
-                  <Link key={label} href={href} className="text-body-s text-on-dark-muted hover:text-on-dark">
-                    {label}
-                  </Link>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="h-px w-full bg-white/15" />
-        <p className="text-body-s text-on-dark-muted">© 2026 {LEGAL.company}</p>
-      </footer>
+      <PublicFooter />
+      {reviewOpen ? <ReviewDialog onClose={() => setReviewOpen(false)} /> : null}
     </div>
   );
 }

@@ -127,22 +127,42 @@
   outline-offset: 2px;
 }
 
-/* Landing hero "video": three scenes cross-fade with a slow zoom (Figma: Hero video, 4.5 s per scene). */
+/* Landing hero background: a slow loop of friends at home. Each scene drifts and
+   zooms gently, then cross-fades into the next (10 s per scene, 30 s loop). */
 @keyframes hero-scene {
-  0% { opacity: 0; transform: scale(1); }
-  6% { opacity: 1; }
+  0% { opacity: 0; transform: scale(1.02) translate3d(0, 0, 0); }
+  8% { opacity: 1; }
   33% { opacity: 1; }
-  40% { opacity: 0; transform: scale(1.08); }
-  100% { opacity: 0; transform: scale(1.08); }
+  41% { opacity: 0; transform: scale(1.12) translate3d(-1.5%, -1%, 0); }
+  100% { opacity: 0; transform: scale(1.12) translate3d(-1.5%, -1%, 0); }
 }
 .hero-scene {
   opacity: 0;
-  animation: hero-scene 13.5s linear infinite;
+  will-change: opacity, transform;
+  animation: hero-scene 30s linear infinite;
 }
-.hero-scene:nth-child(1) { animation-delay: -0.8s; }
-.hero-scene:nth-child(2) { animation-delay: 3.7s; }
-.hero-scene:nth-child(3) { animation-delay: 8.2s; }
+.hero-scene:nth-child(1) { animation-delay: -2s; }
+.hero-scene:nth-child(2) { animation-delay: 8s; }
+.hero-scene:nth-child(3) { animation-delay: 18s; }
+
+/* Sign up / log in panel: a slideshow of flatmates moving in (6 s per photo). */
+@keyframes auth-slide {
+  0% { opacity: 0; transform: scale(1.04); }
+  6% { opacity: 1; }
+  25% { opacity: 1; }
+  31% { opacity: 0; transform: scale(1.1); }
+  100% { opacity: 0; transform: scale(1.1); }
+}
+.auth-slide {
+  opacity: 0;
+  animation: auth-slide 24s linear infinite;
+}
+.auth-slide:nth-child(1) { animation-delay: -1s; }
+.auth-slide:nth-child(2) { animation-delay: 5s; }
+.auth-slide:nth-child(3) { animation-delay: 11s; }
+.auth-slide:nth-child(4) { animation-delay: 17s; }
+
 @media (prefers-reduced-motion: reduce) {
-  .hero-scene { animation: none; }
-  .hero-scene:nth-child(1) { opacity: 1; }
+  .hero-scene, .auth-slide { animation: none; }
+  .hero-scene:nth-child(1), .auth-slide:nth-child(1) { opacity: 1; }
 }

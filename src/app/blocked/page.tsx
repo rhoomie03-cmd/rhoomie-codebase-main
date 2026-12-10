@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Spinner } from "@/components/Button";
 import { Alert, useToast } from "@/components/Alert";
 import { Icon } from "@/components/Icon";
-import { Avatar } from "@/components/roommates/ui";
+import { Avatar, BackLink } from "@/components/roommates/ui";
 import { ConfirmDialog } from "@/components/roommates/Dialogs";
 import { friendly } from "@/lib/safe";
 import { track } from "@/lib/analytics";
@@ -35,9 +34,7 @@ export default function BlockedPage() {
     <main className="flex flex-1 flex-col bg-surface px-5 py-8 md:px-10 md:py-12 xl:px-20">
       <div className="mx-auto flex w-full max-w-[720px] flex-col gap-7">
         <div className="flex flex-col gap-2">
-          <Link href="/profile/1" className="flex items-center gap-1 self-start text-label-s font-semibold text-teal hover:underline">
-            <Icon name="back" size={16} /> My profile
-          </Link>
+          <BackLink />
           <h1 className="text-h2 font-bold text-ink md:text-display-m">Blocked profiles</h1>
           <p className="text-body-l text-muted">
             People you block can&apos;t see you, say hi or message you, and you won&apos;t see them either.

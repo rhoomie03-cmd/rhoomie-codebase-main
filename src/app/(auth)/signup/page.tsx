@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 import { AuthHeading, AuthShell, OrDivider } from "@/components/AuthShell";
 import { Button } from "@/components/Button";
 import { GoogleButton } from "@/components/GoogleButton";
-import { Checkbox, TextField } from "@/components/TextField";
+import { Checkbox, RequiredMark, TextField } from "@/components/TextField";
 import { Alert, useToast } from "@/components/Alert";
 import { getSupabase } from "@/lib/supabase/client";
 import { toE164India } from "@/lib/phone";
@@ -58,7 +58,7 @@ export default function SignUpPage() {
 
   return (
     <AuthShell>
-      <AuthHeading title="Create your account" subtitle="Free forever. Takes about two minutes." />
+      <AuthHeading title="Create your account" subtitle="Free forever. Takes about two minutes." required />
       <GoogleButton />
       <p className="-mt-2 text-center text-body-s text-muted">
         By continuing with Google you agree to the{" "}
@@ -119,10 +119,12 @@ export default function SignUpPage() {
               Privacy Policy
             </Link>
             , and I&apos;m 18 or older.
+            <RequiredMark />
           </Checkbox>
           {errors.terms ? <p className="text-body-s text-error">{errors.terms}</p> : null}
         </div>
-        <Button type="submit" full loading={busy}>
+        {/* Can't continue until every required field is filled. */}
+        <Button type="submit" full loading={busy} disabled={!name.trim() || !phone.trim() || !password || !agreed}>
           Create account
         </Button>
       </form>

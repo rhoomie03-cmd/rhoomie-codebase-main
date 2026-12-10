@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AppHeader } from "@/components/rooms/AppHeader";
+import { NotificationsProvider } from "@/components/app/Notifications";
 import { RoomList } from "@/components/rooms/RoomList";
 import { RoomsCtx, type RoomsState } from "@/components/rooms/RoomsContext";
 import { Spinner } from "@/components/Button";
@@ -51,8 +52,9 @@ export default function RoomsLayout({ children }: { children: ReactNode }) {
 
   return (
     <RoomsCtx.Provider value={state}>
+      <NotificationsProvider userId={state.session.user.id}>
       <div className="flex h-dvh flex-col">
-        <AppHeader name={state.profile.full_name ?? "You"} />
+        <AppHeader name={state.profile.full_name ?? "You"} email={state.session.user.email} phone={state.session.user.phone} />
         <div className="flex min-h-0 flex-1">
           <aside
             className={`${onList ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-y-auto border-line bg-bg lg:flex lg:w-[380px] lg:border-r`}
@@ -70,6 +72,7 @@ export default function RoomsLayout({ children }: { children: ReactNode }) {
           </section>
         </div>
       </div>
+      </NotificationsProvider>
     </RoomsCtx.Provider>
   );
 }

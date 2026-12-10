@@ -179,7 +179,7 @@ function WelcomeBack({
 }) {
   const when = sinceLabel(stats.since);
   const tiles: { icon: IconName; n: number; label: string; href: string }[] = [
-    { icon: "heart", n: stats.new_matches, label: stats.new_matches === 1 ? "new match" : "new matches", href: "/matches" },
+    { icon: "handshake", n: stats.new_matches, label: stats.new_matches === 1 ? "new match" : "new matches", href: "/matches" },
     {
       icon: "chat",
       n: stats.unread,

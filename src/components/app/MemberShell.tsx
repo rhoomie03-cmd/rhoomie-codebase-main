@@ -5,6 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { Session } from "@supabase/supabase-js";
 import Link from "next/link";
 import { AppHeader } from "@/components/rooms/AppHeader";
+import { NotificationsProvider } from "@/components/app/Notifications";
+import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Spinner } from "@/components/Button";
 import { LoadError } from "@/components/LoadError";
@@ -37,7 +39,7 @@ export function MemberShell({
 }: {
   children: ReactNode;
   fill?: boolean;
-  /** Onboarding screens (profile steps): just the logo and "Save and exit", as in Figma. */
+  /** Onboarding screens (profile steps): the logo, "Progress saved" and "Go to Discover", as in Figma. */
   flow?: boolean;
 }) {
   const session = useSession();
@@ -71,6 +73,11 @@ export function MemberShell({
           router.replace(`/choose-city?next=${encodeURIComponent(window.location.pathname)}`);
           return;
         }
+        // A deactivated (paused) account sees only the "Your account is paused" screen.
+        if (p.deactivated_at) {
+          router.replace("/paused");
+          return;
+        }
         setCities(c);
         setProfile(p);
       })
@@ -91,19 +98,35 @@ export function MemberShell({
 
   return (
     <MemberCtx.Provider value={{ session, profile, cities, refresh: load }}>
-      <div className={`flex flex-col ${fill ? "h-dvh" : "min-h-dvh"}`}>
-        {flow ? (
-          <header className="flex h-16 shrink-0 items-center justify-between px-5 md:px-10 xl:px-20">
-            <Logo href="/home" size="sm" />
-            <Link href="/home" className="text-label-s font-semibold text-teal hover:underline">
-              Save and exit
-            </Link>
-          </header>
-        ) : (
-          <AppHeader name={profile.full_name ?? "You"} />
-        )}
-        <div className={`flex flex-1 flex-col ${fill ? "min-h-0" : ""}`}>{children}</div>
-      </div>
+      <NotificationsProvider userId={session.user.id}>
+        <div className={`flex flex-col ${fill ? "h-dvh" : "min-h-dvh"}`}>
+          {flow ? (
+            // Every step saves as you go, so leaving keeps your progress and you stay signed in.
+            <header className="flex h-16 shrink-0 items-center justify-between gap-3 px-5 md:h-20 md:px-10 xl:px-20">
+              <Logo href="/roommates" size="sm" />
+              <div className="flex items-center gap-3 md:gap-4">
+                <span className="hidden items-center gap-1.5 text-body-s text-muted sm:inline-flex">
+                  <Icon name="check" size={16} /> Progress saved
+                </span>
+                <Link
+                  href="/roommates"
+                  className="inline-flex items-center gap-1.5 rounded-field border-[1.5px] border-teal px-4 py-2 text-label-m font-bold text-teal hover:bg-mist"
+                >
+                  Go to Discover <Icon name="arrow" size={16} />
+                </Link>
+              </div>
+            </header>
+          ) : (
+            <AppHeader
+              name={profile.full_name ?? "You"}
+              photo={profile.photo_paths?.[0]}
+              email={session.user.email}
+              phone={session.user.phone}
+            />
+          )}
+          <div className={`flex flex-1 flex-col ${fill ? "min-h-0" : ""}`}>{children}</div>
+        </div>
+      </NotificationsProvider>
     </MemberCtx.Provider>
   );
 }

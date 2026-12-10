@@ -6,7 +6,8 @@ import { useMember } from "@/components/app/MemberShell";
 import { Button, Spinner } from "@/components/Button";
 import { useToast } from "@/components/Alert";
 import { Icon } from "@/components/Icon";
-import { Avatar, Chip, HeartButton, MatchPill, Tag } from "@/components/roommates/ui";
+import { Avatar, BookmarkButton, Chip, MatchPill, Tag, VerifiedBadge } from "@/components/roommates/ui";
+import { WelcomeTour } from "@/components/roommates/WelcomeTour";
 import { SayHiButton } from "@/components/roommates/SayHi";
 import { track } from "@/lib/analytics";
 import {
@@ -16,7 +17,10 @@ import {
   formatBudget,
   usePhotoUrl,
   setSaved,
+  RELATIONSHIP_LABEL,
   type DiscoverFilters,
+  type PetsFilter,
+  type Relationship,
   type Preferences,
   type RoommateCard,
   type SortBy,
@@ -94,12 +98,13 @@ export default function DiscoverPage() {
       filters={filters}
       onChange={update}
       budget={budget}
-      areaOptions={[...(prefs?.areas ?? []), ...(CITY_AREAS[profile.city_slug ?? ""] ?? []).filter((a) => !prefs?.areas?.includes(a))].slice(0, 6)}
+      areaOptions={[...new Set([...(prefs?.areas ?? []), ...(filters.areas ?? []), ...(CITY_AREAS[profile.city_slug ?? ""] ?? [])])].slice(0, Math.max(6, (prefs?.areas?.length ?? 0) + (filters.areas?.length ?? 0)))}
     />
   );
 
   return (
     <main className="flex flex-1 flex-col bg-surface px-5 py-6 md:px-10 md:py-8 xl:px-20">
+      <WelcomeTour />
       <div className="mx-auto flex w-full max-w-[1280px] gap-7">
         <aside className="hidden w-[280px] shrink-0 lg:block">
           <div className="sticky top-6 rounded-card bg-bg p-6 shadow-e1">{sidebar}</div>
@@ -124,8 +129,9 @@ export default function DiscoverPage() {
               <button
                 type="button"
                 onClick={() => setSortOpen(true)}
-                className="flex items-center gap-1.5 rounded-full border border-line bg-bg px-4 py-2 text-label-s font-semibold text-ink"
+                className="flex items-center gap-1.5 rounded-full border border-line bg-bg px-4 py-2 text-label-s font-semibold text-ink hover:border-teal"
                 aria-haspopup="dialog"
+                aria-label={`Sort by: ${SORTS.find((s) => s.value === sort)?.label}`}
               >
                 {SORTS.find((s) => s.value === sort)?.label}
                 <Icon name="chev" size={14} className="rotate-90" />
@@ -214,9 +220,14 @@ export default function DiscoverPage() {
       {filtersOpen ? (
         <div className="fixed inset-0 z-40 flex items-end bg-ink/40 lg:hidden" role="dialog" aria-modal="true" aria-label="Filters" onClick={() => setFiltersOpen(false)}>
           <div className="max-h-[85dvh] w-full overflow-y-auto rounded-t-card bg-bg p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-2 flex justify-end">
+              <button type="button" onClick={() => setFiltersOpen(false)} aria-label="Close filters" className="text-ink">
+                <Icon name="close" size={22} />
+              </button>
+            </div>
             {sidebar}
             <Button full className="mt-6" onClick={() => setFiltersOpen(false)}>
-              Show results
+              {rows === null ? "Show results" : `Show ${total} ${total === 1 ? "person" : "people"}`}
             </Button>
           </div>
         </div>
@@ -272,10 +283,18 @@ function FilterPanel({
           </Chip>
         ))}
       </Group>
+      {/* Gender and drinking take one choice; every other filter takes several. */}
       <Group label="Gender">
         <Chip small role="radio" on={filters.gender === "woman"} onClick={() => onChange({ ...filters, gender: "woman" })}>Women</Chip>
         <Chip small role="radio" on={filters.gender === "man"} onClick={() => onChange({ ...filters, gender: "man" })}>Men</Chip>
         <Chip small role="radio" on={!filters.gender} onClick={() => onChange({ ...filters, gender: undefined })}>Any</Chip>
+      </Group>
+      <Group label="Relationship status">
+        {(Object.keys(RELATIONSHIP_LABEL) as Relationship[]).map((r) => (
+          <Chip small key={r} on={!!filters.relationship?.includes(r)} onClick={() => onChange({ ...filters, relationship: toggle(filters.relationship, r) })}>
+            {RELATIONSHIP_LABEL[r]}
+          </Chip>
+        ))}
       </Group>
       <Group label="Drinking">
         <Chip small role="radio" on={!filters.drinking} onClick={() => onChange({ ...filters, drinking: undefined })}>Any</Chip>
@@ -284,14 +303,31 @@ function FilterPanel({
           Occasionally is fine
         </Chip>
       </Group>
+      <Group label="Pets">
+        {PETS.map(([v, label]) => (
+          <Chip small key={v} on={!!filters.pets?.includes(v)} onClick={() => onChange({ ...filters, pets: toggle(filters.pets, v) })}>
+            {label}
+          </Chip>
+        ))}
+      </Group>
       <Group label="Lifestyle">
         <Chip small on={!!filters.early} onClick={() => onChange({ ...filters, early: !filters.early })}>Early riser</Chip>
         <Chip small on={!!filters.veg} onClick={() => onChange({ ...filters, veg: !filters.veg })}>Vegetarian</Chip>
         <Chip small on={!!filters.nonsmoker} onClick={() => onChange({ ...filters, nonsmoker: !filters.nonsmoker })}>Non-smoker</Chip>
-        <Chip small on={!!filters.pets} onClick={() => onChange({ ...filters, pets: !filters.pets })}>Pet friendly</Chip>
       </Group>
     </div>
   );
+}
+
+const PETS: [PetsFilter, string][] = [
+  ["has", "Has pets"],
+  ["none", "Doesn't have pets"],
+  ["fine", "Fine with pets"],
+];
+
+function toggle<T>(list: T[] | undefined, v: T): T[] {
+  const l = list ?? [];
+  return l.includes(v) ? l.filter((x) => x !== v) : [...l, v];
 }
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
@@ -351,7 +387,7 @@ function Card({
   const budget = formatBudget(r.budget_min, r.budget_max);
   const first = r.full_name?.split(" ")[0] ?? "Member";
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-card bg-bg shadow-e1">
+    <article className="flex h-full flex-col overflow-hidden rounded-card bg-bg shadow-e1 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-e2 motion-reduce:hover:translate-y-0">
       <div className="relative aspect-[5/4] shrink-0 overflow-hidden bg-mist">
         <Link href={`/roommates/${r.id}`} className="absolute inset-0 block" aria-label={`View ${first}'s profile`}>
           {url ? (
@@ -367,7 +403,7 @@ function Card({
           <MatchPill score={r.score} />
         </span>
         <span className="absolute right-3 top-3">
-          <HeartButton saved={r.saved} onToggle={onSave} label={first} />
+          <BookmarkButton saved={r.saved} onToggle={onSave} label={first} />
         </span>
         {r.said_hi_to_me && !r.i_said_hi ? (
           <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-teal px-2.5 py-1 text-overline font-bold text-on-dark">
@@ -377,9 +413,10 @@ function Card({
       </div>
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex flex-col gap-1.5">
-          <Link href={`/roommates/${r.id}`} className="text-h4 font-bold text-ink hover:underline">
-            {r.full_name ?? "Member"}
+          <Link href={`/roommates/${r.id}`} className="flex items-center gap-1.5 text-h4 font-bold text-ink hover:underline">
+            {r.full_name?.split(" ")[0] ?? "Member"}
             {r.age ? `, ${r.age}` : ""}
+            {r.verified ? <VerifiedBadge /> : null}
           </Link>
           <p className="text-body-s text-muted">{[r.occupation, r.neighbourhood].filter(Boolean).join(" · ") || "Rhoomie member"}</p>
         </div>

@@ -9,6 +9,7 @@ import { getSupabase } from "./supabase/client";
 // private answers ever reach another person's browser.
 
 export type Gender = "woman" | "man" | "non-binary" | "prefer-not";
+export type Relationship = "single" | "relationship" | "married";
 
 export type MyProfile = {
   id: string;
@@ -27,6 +28,9 @@ export type MyProfile = {
   place_rent: number | null;
   place_furnished: boolean | null;
   place_available: string | null;
+  relationship_status: Relationship | null;
+  deactivated_at: string | null;
+  selfie_status: "pending" | "verified" | "rejected" | null;
 };
 
 export type Lifestyle = {
@@ -35,7 +39,7 @@ export type Lifestyle = {
   guests: "rarely" | "weekends" | "often";
   cleanliness: "very-tidy" | "tidy" | "relaxed";
   smoking: "no" | "outside" | "yes";
-  drinking: "no" | "occasionally" | "socially";
+  drinking: "no" | "occasionally" | "regularly";
   pets: "love" | "allergic" | "have" | "none";
 };
 
@@ -66,6 +70,7 @@ export type RoommateCard = {
   said_hi_to_me: boolean;
   match_id: number | null;
   saved: boolean;
+  verified: boolean;
   total?: number;
 };
 
@@ -80,9 +85,11 @@ export type RoommateDetail = Omit<RoommateCard, "photo_path"> & {
   place_rent: number | null;
   place_furnished: boolean | null;
   place_available: string | null;
+  relationship_status: Relationship | null;
+  last_seen_at: string | null;
 };
 
-export type MatchReason = { topic: string; fit: number; note: string; good: boolean };
+export type MatchReason = { topic: string; fit: number; note: string; good: boolean; answer: string | null };
 
 export type SavedRow = {
   id: string;
@@ -130,6 +137,9 @@ export type DirectMessage = {
 
 export type SortBy = "match" | "newest" | "rent" | "nearest";
 
+export type PetsFilter = "has" | "none" | "fine";
+
+/** Discover filters: gender and drinking take one choice, everything else several. */
 export type DiscoverFilters = {
   gender?: "woman" | "man";
   areas?: string[];
@@ -137,12 +147,15 @@ export type DiscoverFilters = {
   early?: boolean;
   veg?: boolean;
   nonsmoker?: boolean;
-  pets?: boolean;
+  relationship?: Relationship[];
+  pets?: PetsFilter[];
 };
 
 const PROFILE_COLS =
   "id,full_name,city_slug,age,gender,occupation,neighbourhood,bio,interests,photo_paths,is_live," +
   "looking_for,place_bhk,place_rent,place_furnished,place_available";
+// Added by rhoomie-launch-ready-setup.sql; read separately so the app still loads before it's run.
+const PROFILE_COLS_NEW = "relationship_status,deactivated_at,selfie_status";
 
 export async function fetchFullProfile(userId: string): Promise<MyProfile | null> {
   const { data, error } = await getSupabase()
@@ -151,7 +164,15 @@ export async function fetchFullProfile(userId: string): Promise<MyProfile | null
     .eq("id", userId)
     .maybeSingle();
   if (error) throw error;
-  return data as MyProfile | null;
+  if (!data) return null;
+  const extra = await getSupabase().from("profiles").select(PROFILE_COLS_NEW).eq("id", userId).maybeSingle();
+  return {
+    relationship_status: null,
+    deactivated_at: null,
+    selfie_status: null,
+    ...(data as object),
+    ...((extra.data as object | null) ?? {}),
+  } as MyProfile;
 }
 
 export async function fetchLifestyle(): Promise<Lifestyle | null> {
@@ -178,7 +199,7 @@ export function nextProfileStep(
   lifestyle: Lifestyle | null,
   prefs: Preferences | null,
 ): 1 | 2 | 3 | 4 | "done" {
-  if (!p.full_name || !p.age || !p.gender || !p.city_slug || !p.looking_for) return 1;
+  if (!p.full_name || !p.age || !p.gender || !p.city_slug || !p.looking_for || !p.relationship_status) return 1;
   if (!lifestyle) return 2;
   if (!prefs) return 3;
   if (!p.is_live) return 4;
@@ -193,7 +214,8 @@ export async function discover(filters: DiscoverFilters, sort: SortBy, offset = 
     f_early: !!filters.early,
     f_veg: !!filters.veg,
     f_nonsmoker: !!filters.nonsmoker,
-    f_pets: !!filters.pets,
+    f_relationship: filters.relationship?.length ? filters.relationship : null,
+    f_pets: filters.pets?.length ? filters.pets : null,
     sort_by: sort,
     page_size: 30,
     page_offset: offset,
@@ -250,7 +272,7 @@ export async function unblock(id: string) {
   if (error) throw error;
 }
 
-/** Heart / Save. Returns the new saved state. */
+/** Bookmark / Save. Returns the new saved state. */
 export async function setSaved(id: string, save: boolean): Promise<boolean> {
   const sb = getSupabase();
   const { error } = save
@@ -433,4 +455,109 @@ export function reasonLabel(r: MatchReason) {
   // "She prefers fewer" → "She prefers fewer guests"
   if (r.topic === "Guests" && /(fewer|more)$/.test(r.note)) return `${r.note} guests`;
   return REASON_LABELS[r.note] ?? r.note;
+}
+
+export const RELATIONSHIP_LABEL: Record<Relationship, string> = {
+  single: "Single",
+  relationship: "In a relationship",
+  married: "Married",
+};
+
+// Each lifestyle answer in words, as on profile step 2. Used for "Why you match".
+export const ANSWER_LABELS: Record<keyof Lifestyle, Record<string, string>> = {
+  sleep: { early: "Before 11 pm", late: "11 pm – 1 am", night: "After 1 am" },
+  cleanliness: { "very-tidy": "Spotless", tidy: "Tidy enough", relaxed: "Relaxed" },
+  food: { veg: "Vegetarian", egg: "Eggetarian", "non-veg": "Non-vegetarian", vegan: "Vegan" },
+  guests: { rarely: "Rarely", weekends: "Weekends", often: "Often" },
+  smoking: { no: "No", outside: "Outside only", yes: "Yes" },
+  drinking: { no: "No", occasionally: "Occasionally", regularly: "Regularly" },
+  pets: { love: "Love them", allergic: "Allergic", have: "Have one", none: "Don't have" },
+};
+
+const TOPIC_KEY: Record<string, keyof Lifestyle> = {
+  "Sleep schedule": "sleep",
+  Food: "food",
+  Cleanliness: "cleanliness",
+  Guests: "guests",
+  Smoking: "smoking",
+  Drinking: "drinking",
+  Pets: "pets",
+};
+
+/** The other person's own answer for a "Why you match" row, e.g. "Before 11 pm" or "₹14,000 – ₹18,000". */
+export function reasonAnswer(r: MatchReason): string {
+  if (!r.answer) return reasonLabel(r);
+  if (r.topic === "Budget") {
+    const [lo, hi] = r.answer.split("-").map(Number);
+    if (!Number.isFinite(lo) || !Number.isFinite(hi)) return reasonLabel(r);
+    const f = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+    return hi >= 100000 ? `${f(lo)}+` : `${f(lo)} – ${f(hi)}`;
+  }
+  const key = TOPIC_KEY[r.topic];
+  return (key && ANSWER_LABELS[key][r.answer]) || reasonLabel(r);
+}
+
+// ─── Notifications (bell, pop-ups) ───────────────────────────
+export type NotificationRow = {
+  id: number;
+  kind: "hi" | "liked" | "match";
+  created_at: string;
+  read_at: string | null;
+  match_id: number | null;
+  actor_id: string;
+  actor_name: string | null;
+  actor_photo: string | null;
+  actor_occupation: string | null;
+  actor_neighbourhood: string | null;
+  score: number | null;
+  i_said_hi: boolean;
+};
+
+export async function fetchNotifications(): Promise<NotificationRow[]> {
+  const { data, error } = await getSupabase().rpc("my_notifications");
+  if (error) throw error;
+  return (data ?? []) as NotificationRow[];
+}
+
+export async function markNotificationsRead(ids?: number[]) {
+  await getSupabase().rpc("mark_notifications_read", { ids: ids ?? null });
+}
+
+/** "2 min", "1 h", "Yesterday", "Tue", "3 Dec". */
+export function timeAgo(iso: string) {
+  const d = new Date(iso);
+  const mins = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
+  if (mins < 1) return "now";
+  if (mins < 60) return `${mins} min`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} h`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "Yesterday";
+  if (days < 7) return d.toLocaleDateString("en-IN", { weekday: "short" });
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+
+// ─── Account: deactivate / reactivate ────────────────────────
+export async function deactivateAccount() {
+  const { error } = await getSupabase().rpc("deactivate_account");
+  if (error) throw error;
+}
+
+export async function reactivateAccount() {
+  const { error } = await getSupabase().rpc("reactivate_account");
+  if (error) throw error;
+}
+
+// ─── Plan a visit: sent as a chat message, shown as a card ───
+export const VISIT_PREFIX = "📅 Visit proposal · ";
+export const VISIT_OK_PREFIX = "✅ Visit confirmed · ";
+
+export function parseVisit(body: string): { kind: "proposal" | "confirmed"; when: string; note: string } | null {
+  for (const [prefix, kind] of [[VISIT_PREFIX, "proposal"], [VISIT_OK_PREFIX, "confirmed"]] as const) {
+    if (body.startsWith(prefix)) {
+      const [when, ...rest] = body.slice(prefix.length).split("\n");
+      return { kind, when: when.trim(), note: rest.join("\n").trim() };
+    }
+  }
+  return null;
 }
