@@ -120,6 +120,14 @@ export function Stepper({ step }: { step: number }) {
   );
 }
 
+// Score bands for the match score (see match_score in the matching-score migration).
+// A food, smoking or pets clash caps the score at 40, so it lands in "Some differences".
+export function matchBand(score: number): string {
+  if (score >= 80) return "Great match";
+  if (score >= 60) return "Good match";
+  return "Some differences";
+}
+
 // Figma "Match pill": marigold with a sparkle.
 export function MatchPill({ score, size = "md", suffix = "match" }: { score: number; size?: "md" | "lg"; suffix?: string }) {
   return (
@@ -127,7 +135,7 @@ export function MatchPill({ score, size = "md", suffix = "match" }: { score: num
       className={`inline-flex shrink-0 items-center gap-1 self-start rounded-full bg-marigold font-semibold text-on-cta ${
         size === "lg" ? "px-3 py-1 text-label-s" : "px-2.5 py-1 text-overline"
       }`}
-      title="Match score: lifestyle, budget, area and move-in date"
+      title={`${matchBand(score)}: lifestyle habits, budget, area, move-in date and room type`}
     >
       <Icon name="sparkle" size={size === "lg" ? 14 : 12} />
       {score}% {suffix}

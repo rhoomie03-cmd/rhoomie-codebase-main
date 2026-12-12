@@ -24,6 +24,7 @@ import {
   type Gender,
   type Lifestyle,
   type MyProfile,
+  type Preferences,
 } from "@/lib/roommates";
 import { canonicalArea, cityAreas, POPULAR_COUNT, searchAreas } from "@/lib/areas";
 
@@ -368,6 +369,8 @@ function BudgetStep() {
   const [hi, setHi] = useState(18000);
   const [areas, setAreas] = useState<string[]>([]);
   const [moveIn, setMoveIn] = useState("");
+  const [roommateGender, setRoommateGender] = useState<Preferences["roommate_gender"]>("any");
+  const [roomType, setRoomType] = useState<Preferences["room_type"]>("either");
   const [bhk, setBhk] = useState(profile.place_bhk ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -382,6 +385,8 @@ function BudgetStep() {
           setHi(Math.max(MIN, Math.min(p.budget_max, MAX)));
           setAreas(p.areas ?? []);
           setMoveIn(p.move_in ?? "");
+          setRoommateGender(p.roommate_gender ?? "any");
+          setRoomType(p.room_type ?? "either");
         }
         setLoaded(true);
       })
@@ -407,6 +412,8 @@ function BudgetStep() {
           budget_max: hi >= MAX ? 100000 : hi,
           areas,
           move_in: moveIn || null,
+          roommate_gender: roommateGender,
+          room_type: roomType,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "user_id" },
@@ -505,6 +512,16 @@ function BudgetStep() {
           />
         </Field>
 
+        <ChipGroup
+          label="Who would you like to live with?"
+          hint="Only people whose choice fits you too will see you, and you'll only see them."
+          options={ROOMMATE_GENDER_OPTIONS}
+          value={roommateGender}
+          onChange={setRoommateGender}
+        />
+
+        <ChipGroup label="Room" options={ROOM_TYPE_OPTIONS} value={roomType} onChange={setRoomType} />
+
         {offering ? (
           <div className="flex flex-col gap-5 rounded-field border border-line p-5">
             <div>
@@ -529,6 +546,17 @@ function BudgetStep() {
     </form>
   );
 }
+
+const ROOMMATE_GENDER_OPTIONS: { value: Preferences["roommate_gender"]; label: string }[] = [
+  { value: "any", label: "Anyone" },
+  { value: "women", label: "Women only" },
+  { value: "men", label: "Men only" },
+];
+const ROOM_TYPE_OPTIONS: { value: Preferences["room_type"]; label: string }[] = [
+  { value: "own-room", label: "Own room" },
+  { value: "shared-room", label: "Shared room" },
+  { value: "either", label: "Either" },
+];
 
 const CITY_NAMES: Record<string, string> = {
   hyderabad: "Hyderabad",
