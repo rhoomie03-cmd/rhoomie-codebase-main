@@ -570,17 +570,3 @@ export async function reactivateAccount() {
   const { error } = await getSupabase().rpc("reactivate_account");
   if (error) throw error;
 }
-
-// ─── Plan a visit: sent as a chat message, shown as a card ───
-export const VISIT_PREFIX = "📅 Visit proposal · ";
-export const VISIT_OK_PREFIX = "✅ Visit confirmed · ";
-
-export function parseVisit(body: string): { kind: "proposal" | "confirmed"; when: string; note: string } | null {
-  for (const [prefix, kind] of [[VISIT_PREFIX, "proposal"], [VISIT_OK_PREFIX, "confirmed"]] as const) {
-    if (body.startsWith(prefix)) {
-      const [when, ...rest] = body.slice(prefix.length).split("\n");
-      return { kind, when: when.trim(), note: rest.join("\n").trim() };
-    }
-  }
-  return null;
-}
