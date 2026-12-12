@@ -97,7 +97,7 @@ function title(n: NotificationRow) {
 }
 
 function detail(n: NotificationRow) {
-  if (n.kind === "match") return "You're connected. Plan a visit together.";
+  if (n.kind === "match") return "You're connected. Say hello in Messages.";
   const bits = [n.score != null ? `${n.score}% match` : null, [n.actor_occupation, n.actor_neighbourhood].filter(Boolean).join(", ") || null];
   return bits.filter(Boolean).join(" · ");
 }

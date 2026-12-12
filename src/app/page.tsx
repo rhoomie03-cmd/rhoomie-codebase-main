@@ -25,7 +25,7 @@ const STATS = [
 const STEPS: { icon: IconName; title: string; body: string }[] = [
   { icon: "user", title: "Tell us how you live", body: "A two-minute lifestyle quiz: sleep, food, guests, tidiness and budget." },
   { icon: "sparkle", title: "Meet people who fit", body: "See a match score for everyone nearby, with the reasons behind it." },
-  { icon: "key", title: "Chat, visit, move in", body: "Talk safely on Rhoomie, plan a visit, and share your address only when you're ready." },
+  { icon: "key", title: "Chat, meet, move in", body: "Talk safely on Rhoomie, meet when you're comfortable, and share your address only when you're ready." },
 ];
 
 const FEATURES: { icon: IconName; title: string; body: string }[] = [
@@ -88,7 +88,7 @@ const FAQ = [
   },
   {
     q: "Is Rhoomie free to use?",
-    a: "Yes, Rhoomie is completely free. Creating a profile, seeing your matches, chatting and planning visits cost nothing.",
+    a: "Yes, Rhoomie is completely free. Creating a profile, seeing your matches and chatting cost nothing.",
   },
   {
     q: "Who can see my location?",

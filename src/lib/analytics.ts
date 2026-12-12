@@ -31,8 +31,6 @@ export type EventName =
   | "account_reactivated"
   | "review_posted"
   | "support_message_sent"
-  | "visit_proposed"
-  | "visit_confirmed"
   | "selfie_submitted"
   | "selfie_checked"
   | "tour_finished";

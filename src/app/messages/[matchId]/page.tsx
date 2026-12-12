@@ -6,7 +6,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEve
 import { useMember } from "@/components/app/MemberShell";
 import { useMatches } from "@/components/roommates/MessagesFrame";
 import { Avatar, Tag, VerifiedBadge } from "@/components/roommates/ui";
-import { PlanVisitDialog } from "@/components/roommates/PlanVisit";
 import { ConfirmDialog, ReportUserDialog } from "@/components/roommates/Dialogs";
 import { Spinner } from "@/components/Button";
 import { Alert, useToast } from "@/components/Alert";
@@ -23,8 +22,6 @@ import {
   formatBudget,
   formatMoveIn,
   markRead,
-  parseVisit,
-  VISIT_OK_PREFIX,
   type DirectMessage,
   type MatchReason,
   type RoommateDetail,
@@ -70,7 +67,6 @@ export default function DirectChatPage() {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [menu, setMenu] = useState<null | "open" | "report" | "block">(null);
-  const [visitOpen, setVisitOpen] = useState(false);
   const [other, setOther] = useState<RoommateDetail | null>(null);
   const [reasons, setReasons] = useState<MatchReason[]>([]);
   const online = useIsOnline(match?.other_id);
@@ -218,15 +214,6 @@ export default function DirectChatPage() {
             </span>
           </Link>
           {match ? (
-            <button
-              type="button"
-              onClick={() => setVisitOpen(true)}
-              className="hidden items-center gap-2 rounded-field border-[1.5px] border-teal px-4 py-2 text-label-m font-bold text-teal hover:bg-mist sm:inline-flex"
-            >
-              Plan a visit <Icon name="calendar" size={18} />
-            </button>
-          ) : null}
-          {match ? (
             <Link href={`/roommates/${match.other_id}`} aria-label={`${first}'s profile`} title="View profile" className="rounded-full p-1.5 text-ink hover:bg-surface">
               <Icon name="user" size={22} />
             </Link>
@@ -243,9 +230,6 @@ export default function DirectChatPage() {
             </button>
             {menu === "open" ? (
               <div className="absolute right-0 top-10 z-30 flex w-48 flex-col rounded-field bg-bg py-1 shadow-e2">
-                <button type="button" onClick={() => { setMenu(null); setVisitOpen(true); }} className="flex items-center gap-2 px-4 py-2.5 text-left text-label-m text-ink hover:bg-surface sm:hidden">
-                  <Icon name="calendar" size={18} /> Plan a visit
-                </button>
                 <button type="button" onClick={() => setMenu("report")} className="flex items-center gap-2 px-4 py-2.5 text-left text-label-m text-ink hover:bg-surface">
                   <Icon name="flag" size={18} /> Report {first}
                 </button>
@@ -295,27 +279,14 @@ export default function DirectChatPage() {
             </div>
           ) : messages.length === 0 ? (
             <div className="flex flex-col items-center gap-3 self-center py-6 text-center">
-              <p className="text-body-s text-muted">Say hello to {first}, or suggest a time to see the flat.</p>
-              <button type="button" onClick={() => setVisitOpen(true)} className="inline-flex items-center gap-2 rounded-field bg-marigold px-4 py-2 text-label-m font-bold text-on-cta hover:bg-marigold-hover">
-                Plan a visit <Icon name="calendar" size={16} />
-              </button>
+              <p className="text-body-s text-muted">Say hello to {first}. Try one of the quick messages below to get started.</p>
             </div>
           ) : (
             messages.map((m) => {
               const mine = m.sender_id === me;
               const seen = mine && !!readUpTo && new Date(readUpTo).getTime() >= new Date(m.created_at).getTime();
-              const visit = parseVisit(m.body);
               return (
                 <div key={m.id} className={`flex w-full flex-col gap-1 ${mine ? "items-end" : "items-start"}`}>
-                  {visit ? (
-                    <VisitCard
-                      visit={visit}
-                      mine={mine}
-                      first={first}
-                      onAccept={() => sendBody(`${VISIT_OK_PREFIX}${visit.when}`).then(() => track("visit_confirmed"))}
-                      onSuggest={() => setVisitOpen(true)}
-                    />
-                  ) : (
                     <div
                       className={[
                         "max-w-[85%] whitespace-pre-wrap break-words px-4 py-3 text-body-m md:max-w-[420px]",
@@ -324,7 +295,6 @@ export default function DirectChatPage() {
                     >
                       {m.body}
                     </div>
-                  )}
                   <span className="flex items-center gap-1 px-1 text-label-s font-semibold text-muted">
                     {formatTime(m.created_at)}
                     {mine ? (
@@ -352,15 +322,6 @@ export default function DirectChatPage() {
           ))}
         </div>
         <form onSubmit={send} className="flex shrink-0 items-center gap-2.5 border-t border-line bg-bg px-4 pb-4 pt-3 md:px-7">
-          <button
-            type="button"
-            onClick={() => setVisitOpen(true)}
-            aria-label="Plan a visit"
-            title="Plan a visit"
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-mist text-teal hover:bg-line"
-          >
-            <Icon name="plus" size={20} />
-          </button>
           <label htmlFor="dm-composer" className="sr-only">Message {first}</label>
           <input
             id="dm-composer"
@@ -417,21 +378,6 @@ export default function DirectChatPage() {
         </aside>
       ) : null}
 
-      {visitOpen && match ? (
-        <PlanVisitDialog
-          name={name}
-          area={other?.neighbourhood ?? null}
-          onClose={() => setVisitOpen(false)}
-          onSend={async (body) => {
-            const ok = await sendBody(body);
-            if (ok) {
-              track("visit_proposed");
-              toast(`Visit proposed. We'll let you know when ${first} replies.`, "success");
-            }
-            return ok;
-          }}
-        />
-      ) : null}
       {menu === "report" && match ? (
         <ReportUserDialog
           name={name}
@@ -463,46 +409,6 @@ export default function DirectChatPage() {
           }}
         />
       ) : null}
-    </div>
-  );
-}
-
-// Figma "Plan a visit" card inside the chat.
-function VisitCard({
-  visit,
-  mine,
-  first,
-  onAccept,
-  onSuggest,
-}: {
-  visit: NonNullable<ReturnType<typeof parseVisit>>;
-  mine: boolean;
-  first: string;
-  onAccept: () => void;
-  onSuggest: () => void;
-}) {
-  const confirmed = visit.kind === "confirmed";
-  return (
-    <div className="flex w-full max-w-[340px] flex-col gap-3 rounded-card border border-line bg-bg p-4 shadow-e1">
-      <p className="flex items-center gap-2 text-overline font-bold uppercase tracking-wider text-teal">
-        <Icon name={confirmed ? "check" : "calendar"} size={16} /> {confirmed ? "Visit confirmed" : "Visit proposed"}
-      </p>
-      <p className="text-h4 font-bold text-ink">{visit.when}</p>
-      {visit.note ? <p className="text-body-s text-muted">{visit.note}</p> : null}
-      {!confirmed && !mine ? (
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={onAccept} className="rounded-field bg-marigold px-3 py-2 text-label-s font-bold text-on-cta hover:bg-marigold-hover">
-            Accept
-          </button>
-          <button type="button" onClick={onSuggest} className="rounded-field border-[1.5px] border-teal px-3 py-2 text-label-s font-bold text-teal hover:bg-mist">
-            Suggest another
-          </button>
-        </div>
-      ) : !confirmed ? (
-        <p className="text-body-s text-muted">Waiting for {first} to accept.</p>
-      ) : (
-        <p className="text-body-s text-muted">Meet somewhere public first, and share the exact address in chat.</p>
-      )}
     </div>
   );
 }

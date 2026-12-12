@@ -190,7 +190,7 @@ export function MatchDialog({
               ))}
             </div>
           ) : null}
-          <p className="text-body-m text-on-dark-muted">Say hello and plan a visit to the flat together. Phone numbers stay hidden until you share them.</p>
+          <p className="text-body-m text-on-dark-muted">Say hello and get to know each other. Phone numbers stay hidden until you share them.</p>
           <ButtonLink href={`/messages/${matchId}`} full>
             Send a message <Icon name="send" size={18} />
           </ButtonLink>
